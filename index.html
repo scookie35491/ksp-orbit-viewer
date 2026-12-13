@@ -72,14 +72,14 @@ input,select{background:var(--zone);border:1px solid var(--line);border-radius:6
 <h2 data-i="h_time">게임 내 시간</h2>
 <label class="f" style="margin-bottom:8px"><span data-i="l_sys">행성계</span><select id="sys"></select></label>
 <div class="row c5" id="dateRow">
- <label class="f"><span data-i="l_Y">Year</span><input id="tY" type="number" min="1" step="1" inputmode="numeric"></label>
- <label class="f"><span data-i="l_D">Day</span><input id="tD" type="number" min="1" step="1" inputmode="numeric"></label>
- <label class="f"><span data-i="l_h">시</span><input id="th" type="number" min="0" step="1" inputmode="numeric"></label>
- <label class="f"><span data-i="l_m">분</span><input id="tm" type="number" min="0" step="1" inputmode="numeric"></label>
- <label class="f"><span data-i="l_s">초</span><input id="ts" type="number" min="0" step="1" inputmode="numeric"></label>
+ <label class="f"><span data-i="l_Y">Year</span><input autocomplete="off" id="tY" type="number" min="1" step="1" inputmode="numeric"></label>
+ <label class="f"><span data-i="l_D">Day</span><input autocomplete="off" id="tD" type="number" min="1" step="1" inputmode="numeric"></label>
+ <label class="f"><span data-i="l_h">시</span><input autocomplete="off" id="th" type="number" min="0" step="1" inputmode="numeric"></label>
+ <label class="f"><span data-i="l_m">분</span><input autocomplete="off" id="tm" type="number" min="0" step="1" inputmode="numeric"></label>
+ <label class="f"><span data-i="l_s">초</span><input autocomplete="off" id="ts" type="number" min="0" step="1" inputmode="numeric"></label>
 </div>
 <div class="row c2">
- <label class="f"><span data-i="l_ut">UT (초)</span><input id="tUT" type="text" inputmode="decimal"></label>
+ <label class="f"><span data-i="l_ut">UT (초)</span><input autocomplete="off" id="tUT" type="text" inputmode="decimal"></label>
  <label class="f"><span data-i="l_cal">달력</span><select id="cal"><option value="kron" data-i="cal_kron"></option><option value="kerbin" data-i="cal_kerbin"></option><option value="earth" data-i="cal_earth"></option><option value="real" data-i="cal_real"></option></select></label>
 </div>
 <div class="row c4">
@@ -121,9 +121,9 @@ input,select{background:var(--zone);border:1px solid var(--line);border-radius:6
 </style>
 <section>
 <h2 data-i="h_orb">미션 궤도</h2>
-<form id="oform">
+<form id="oform" autocomplete="off">
 <div class="row c2">
- <label class="f"><span data-i="l_name">이름</span><input id="oName" type="text" data-iph="ph_name"></label>
+ <label class="f"><span data-i="l_name">이름</span><input autocomplete="off" id="oName" type="text" data-iph="ph_name"></label>
  <label class="f"><span data-i="l_body">중심 천체</span><select id="oBody"></select></label>
 </div>
 <div class="row c2">
@@ -131,13 +131,13 @@ input,select{background:var(--zone);border:1px solid var(--line);border-radius:6
  <label class="f"><span data-i="l_unit">거리 단위</span><select id="oUnit"><option value="m" data-i="o_m"></option><option value="km">km</option></select></label>
 </div>
 <div class="row c2">
- <label class="f"><span id="lA"></span><input id="oA" type="text" inputmode="decimal" required></label>
- <label class="f"><span id="lB"></span><input id="oB" type="text" inputmode="decimal" required></label>
+ <label class="f"><span id="lA"></span><input autocomplete="off" id="oA" type="text" inputmode="decimal" required></label>
+ <label class="f"><span id="lB"></span><input autocomplete="off" id="oB" type="text" inputmode="decimal" required></label>
 </div>
 <div class="row c3">
- <label class="f"><span data-i="l_i">경사각 i (°)</span><input id="oI" type="text" inputmode="decimal" placeholder="0"></label>
- <label class="f"><span data-i="l_O">승교점 경도 LAN (°)</span><input id="oO" type="text" inputmode="decimal" placeholder="0"></label>
- <label class="f"><span data-i="l_w">근점 편각 AoP (°)</span><input id="oW" type="text" inputmode="decimal" placeholder="0"></label>
+ <label class="f"><span data-i="l_i">경사각 i (°)</span><input autocomplete="off" id="oI" type="text" inputmode="decimal" placeholder="0"></label>
+ <label class="f"><span data-i="l_O">승교점 경도 LAN (°)</span><input autocomplete="off" id="oO" type="text" inputmode="decimal" placeholder="0"></label>
+ <label class="f"><span data-i="l_w">근점 편각 AoP (°)</span><input autocomplete="off" id="oW" type="text" inputmode="decimal" placeholder="0"></label>
 </div>
 <div class="row c2">
  <button class="btn pri" id="oAdd" type="submit"></button>
@@ -162,7 +162,7 @@ input,select{background:var(--zone);border:1px solid var(--line);border-radius:6
  <label class="f"><span data-i="l_to">목표</span><select id="mTo"></select></label>
 </div>
 <div class="row c2" id="mAltRow">
- <label class="f"><span data-i="l_arr">도착 궤도 고도 (km)</span><input id="mAlt" type="text" inputmode="decimal"></label>
+ <label class="f"><span data-i="l_arr">도착 궤도 고도 (km)</span><input autocomplete="off" id="mAlt" type="text" inputmode="decimal"></label>
  <label class="f"><span data-i="l_show">지도 표시</span><select id="mShow"><option value="1" data-i="o_on"></option><option value="0" data-i="o_off"></option></select></label>
 </div>
 <div id="manOut" aria-live="polite"></div>
