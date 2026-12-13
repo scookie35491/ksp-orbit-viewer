@@ -44,7 +44,7 @@ def info(nm,b):
     d['later']=val(b,'cbNameLater')
     for t in kids(b,'Template'): d['template']=val(t,'name')
     for o in kids(b,'Orbit'):
-        for k in ['referenceBody','semiMajorAxis','eccentricity','inclination','longitudeOfAscendingNode','argumentOfPeriapsis','meanAnomalyAtEpoch','meanAnomalyAtEpochD','epoch']:
+        for k in ['color','referenceBody','semiMajorAxis','eccentricity','inclination','longitudeOfAscendingNode','argumentOfPeriapsis','meanAnomalyAtEpoch','meanAnomalyAtEpochD','epoch']:
             v=val(o,k)
             if v is not None:d[k]=v
     for p in kids(b,'Properties'):

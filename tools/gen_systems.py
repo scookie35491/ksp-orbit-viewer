@@ -6,9 +6,11 @@ Sources (clone into tools/src/ or set KSP_SRC):
   git clone --depth 1 https://github.com/ExosLab/Minor-Planets-Expansion MPE
   git clone --depth 1 https://github.com/KSP-RO/RealSolarSystem
   git clone --depth 1 --filter=blob:limit=1m https://github.com/Galileo88/JNSQ   (large repo)
+  curl -L https://raw.githubusercontent.com/meyerweb/ksp-resonant-orbit-data/main/systems.js -o mw.js
+    (stock body colours "chosen based on the in-game appearance"; mod bodies use their cfg Orbit color)
 
 Usage:  python3 tools/gen_systems.py {stock|opmmpe|rss|jnsq|jnsq1} [-v]
-Prints a JS array of rows [name,parent,R,mu,a,e,i,LAN,AoP,M0(rad),epoch,atmTop,SOI]
+Prints a JS array of rows [name,parent,R,mu,a,e,i,LAN,AoP,M0(rad),epoch,atmTop,SOI,colour]
 to paste over the matching const R_* in index.html.  -v prints a summary instead.
 """
 import os,sys,re,glob,math,json
@@ -31,6 +33,19 @@ for d in stock.values():
     if d['parent']=='Kerbol':d['parent']='Sun'
 stock={('Sun' if k=='Kerbol' else k):v for k,v in stock.items()}
 stock['Kerbin']['atm']=70000
+def hexc(v):
+    v=v.strip()
+    if v.startswith('#'):
+        h=v[1:];h=''.join(c*2 for c in h) if len(h)==3 else h[:6];return '#'+h.lower()
+    m=re.match(r'RGBA?\(([^)]*)\)',v)
+    if m:return '#'+''.join('%02x'%int(float(x)) for x in m.group(1).split(',')[:3])
+    return '#'+''.join('%02x'%round(min(1,max(0,float(x)))*255) for x in v.split(',')[:3])
+MW=open(D+'mw.js',encoding='utf-8').read()
+def mwcolors(section):
+    i=MW.index('"'+section+'"');j=MW.find('\n\t"',i+5);blk=MW[i:j if j>0 else None]
+    return {n:hexc(c) for n,c in re.findall(r'"([^"]+)"\s*:\s*\{[^{}]*?"color":\s*"([^"]+)"',blk)}
+STOCKC=mwcolors('KSP Stock');RSSC=mwcolors('Real Solar System')
+for k,v in stock.items():v['color']=STOCKC.get('Kerbol' if k=='Sun' else k)
 def kop(files,base,patches=()):
     out={k:dict(v) for k,v in base.items()}
     raw=[]
@@ -60,6 +75,7 @@ def kop(files,base,patches=()):
         if 'meanAnomalyAtEpochD' in d and (not d['patch'] or cur.get('_mk')=='D'):cur['M0']=math.radians(f('meanAnomalyAtEpochD'));cur['_mk']='D'
         elif 'meanAnomalyAtEpoch' in d and (not d['patch'] or cur.get('_mk')!='D'):cur['M0']=f('meanAnomalyAtEpoch');cur['_mk']='R'
         if 'atm' in d:cur['atm']=f('atm')
+        if d.get('color'):cur['color']=hexc(d['color'])
         if 'sphereOfInfluence' in d:cur['soi']=f('sphereOfInfluence')
         if 'rotationPeriod' in d and not d['rotationPeriod'].startswith('#'):cur['rot']=f('rotationPeriod')
         if 'initialRotation' in d:cur['initRot']=f('initialRotation')
@@ -77,6 +93,7 @@ for v in rss.values():
     v['name']=ren.get(v['name'],v['name'])
     if v.get('parent') in ren:v['parent']=ren[v['parent']]
     if v.get('parent'):v['ep']=-31542641.784
+rss['Sun']['color']=RSSC['Sun']
 def emit(sysd,root):
     order=[];
     def rec(n):
@@ -91,8 +108,8 @@ def emit(sysd,root):
         v=sysd[n]
         if v.get('parent'):
             soi=v.get('soi') or v['a']*(v['mu']/sysd[v['parent']]['mu'])**0.4
-            r=[n,v['parent'],v['R'],v['mu'],v['a'],v['e'],v['i'],v['O'],v['w'],round(v['M0'],6),v.get('ep',0),v.get('atm',0),round(soi)]
-        else: r=[n,None,v['R'],v['mu']]
+            r=[n,v['parent'],v['R'],v['mu'],v['a'],v['e'],v['i'],v['O'],v['w'],round(v['M0'],6),v.get('ep',0),v.get('atm',0),round(soi),v.get('color') or '#888888']
+        else: r=[n,None,v['R'],v['mu'],v.get('color') or '#ffee99']
         rows.append(r)
     def g(x):
         if isinstance(x,float):
@@ -140,6 +157,7 @@ def fixj(d):
         v.pop('soi',None) if False else None
     return d
 jn=fixj(jn);jnsq1=fixj(jnsq1)
+for x in (jn,jnsq1):x['Sun']['color']=STOCKC['Kerbol']   # JNSQ Sun.cfg has no orbit colour
 if __name__=='__main__':
     which=sys.argv[1]
     S={'stock':stock,'opmmpe':opmmpe,'rss':rss,'jnsq':jn,'jnsq1':jnsq1}[which]

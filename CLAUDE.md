@@ -4,7 +4,7 @@
 
 ## 1. 프로젝트 개요
 
-Kerbal Space Program(KSP)의 항성계를 3D 와이어프레임으로 보여주는 브라우저용 단일 페이지 도구. 현재 **v0.2.0** (`VERSION` 상수, README 변경 이력).
+Kerbal Space Program(KSP)의 항성계를 3D 와이어프레임으로 보여주는 브라우저용 단일 페이지 도구. 현재 **v0.2.1** (`VERSION` 상수, README 변경 이력).
 
 - 행성계 프리셋: JNSQ 1x(기본), JNSQ 2.7x, 스톡, 스톡+OPM+MPE, RSS. 모두 항성 아래 전체 천체 트리를 갖는다.
 - 게임 내 날짜(Year/Day/시:분:초)를 입력하면 그 시각의 모든 천체 위치를 케플러 궤도로 계산해 그린다.
@@ -31,14 +31,21 @@ CLAUDE.md      이 파일
 | 영역 | 주요 이름 | 역할 |
 |---|---|---|
 | 다국어 | `I18N.{ko,en}`, `tr(key,...)`, `LANG`, `applyLang`, `FLAGS` | 정적 문구는 `data-i`/`data-iph`/`data-ia` 속성, 동적 문구는 `tr()` |
-| 행성계 데이터 | `R_JNSQ1`, `R_JNSQ`, `R_STOCK`, `R_OPMMPE`, `R_RSS`, `PRESETS`, `HOMEROT`, `usePreset(k)` | 천체 행 `[이름,부모,R,μ,a,e,i,LAN,AoP,M0(rad),epoch,대기상한,SOI]`. `usePreset`가 전역 `BODY`, `ORDER`, `ROOT`, `HOME`, `KSC`, `PRE`, `CAL.kron`을 바꾼다 |
+| 행성계 데이터 | `R_JNSQ1`, `R_JNSQ`, `R_STOCK`, `R_OPMMPE`, `R_RSS`, `PRESETS`, `HOMEROT`, `usePreset(k)` | 천체 행 `[이름,부모,R,μ,a,e,i,LAN,AoP,M0(rad),epoch,대기상한,SOI,색]` (항성은 `[이름,null,R,μ,색]`). `usePreset`가 전역 `BODY`, `ORDER`, `ROOT`, `HOME`, `KSC`, `PRE`, `CAL.kron`을 바꾼다 |
 | 궤도역학 | `basis`, `perif`, `perE`, `m2nu`, `nu2M`, `relState`, `bodyPos`, `elOf` | 궤도 요소 → 관성 좌표. `bodyPos`는 부모 위치를 재귀로 더하고 시각별로 캐시 |
 | Kerbin 자전·KSC | `rotDeg`, `kscPos`, `launchWins` | KSC 관성 위치, 발사 창(궤도면 통과 시각 이분법 탐색) |
 | 날짜 | `CAL`, `split`, `joinDate`, `sfloor`, `fmtDate`, `fmtDur` | UT ↔ 게임 날짜 (Kronometer 방식 포함) |
 | 상태·저장 | `S`, `KEY='kspOrbitViewer.v1'`, `save()` | localStorage에 시간·프리셋·달력·궤도 목록 저장 |
 | UI | `syncInputs`, `setT`, `readInputs`, `renderList`, `updateWins`, `updateDyn`, `sysNote`, `buildFbar`, `setFocus` | 입력창·목록·읽기값. 초점은 천체 이름 또는 `'sys'`(모행성 계) |
-| 렌더 | `setCam`, `toCam`, `scr`, `proj`, `pxAt`, `pline`, `seg`, `sphere`, `ring`, `draw` | 원근 투영, 근평면 클리핑, 와이어프레임. 화면에서 궤도가 3px 미만인 천체(와 그 위성)는 그리지 않는다 |
+| 렌더 | `setCam`, `toCam`, `scr`, `proj`, `pxAt`, `offscreen`, `orbitPts`, `pline`, `seg`, `sphere`, `ring`, `col`, `draw` | 원근 투영, 근평면 클리핑, 와이어프레임. 아래 '렌더링 규칙' 참고 |
 | 입력·루프 | pointer/wheel 핸들러, `frame` | 드래그 회전, 휠·핀치 확대, `dirty` 플래그로 필요할 때만 다시 그림 |
+
+### 렌더링 규칙 (v0.2.1)
+- **궤도선 정밀도**: 궤도는 이심근점이각 E로 균등 160점 + 천체 현재 위치 주변을 1.6배씩 좁혀 가며(최소 1e-7 rad) 촘촘히 찍는다(`orbitPts`, `DENSE`). 균등 분할만 쓰면 큰 궤도의 현 오차가 천체 반지름보다 커져(JNSQ 1x Kerbin 공전궤도에서 약 1,200 km) 확대했을 때 궤도선이 천체 중심을 비껴간다.
+- **숨김**: 부모 위치에서 궤도 반지름이 화면상 `HIDE_PX`(5px) 미만이면 그 천체와 위성을 모두 생략. 궤도 전체가 화면 밖이면(`offscreen`) 생략. 라벨은 궤도가 30px 이상일 때만. 화면 밖 선분은 `out2`로 건너뛴다.
+- **해상도**: 정지 중 `min(devicePixelRatio,2)`, 재생·드래그 중 1. 고해상도 캔버스 채우기가 가장 큰 비용이다.
+- 캔버스 크기는 ResizeObserver(`VW`,`VH`)로 받는다(패널 innerHTML 갱신 직후 clientWidth를 읽으면 강제 레이아웃). 테마는 `DARK`에 캐시, 숫자 포맷은 `nf()`로 Intl 객체 재사용. 재생 중 패널 갱신은 400ms 간격.
+- **색**: 행의 게임 색을 HSL 밝기만 보정해 쓴다(다크 ≥ 60%, 라이트 ≤ 42%, `col`). 모드 천체는 cfg `Orbit { color }`(맵 뷰 색), 스톡 천체는 cfg가 없어 github.com/meyerweb/ksp-resonant-orbit-data `systems.js`("게임 내 외형 기준") 값. JNSQ 항성은 cfg에 색이 없어 스톡 Kerbol 색.
 
 ## 4. 좌표계와 규약 (바꾸지 말 것)
 
