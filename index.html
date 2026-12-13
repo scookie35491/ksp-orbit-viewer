@@ -202,7 +202,7 @@ input,select{background:var(--zone);border:1px solid var(--line);border-radius:6
 </style>
 <script>
 {
-const VERSION='0.4.0';
+const VERSION='0.4.1';
 const D2R=Math.PI/180, TAU=Math.PI*2;
 
 // ===== i18n =====
@@ -233,9 +233,9 @@ const I18N={
   g_orb:b=>`${b} 주위 다른 궤도`,g_moon:b=>`${b}의 위성`,g_sib:b=>`${b}를 함께 도는 천체`,m_none:'먼저 미션 궤도를 추가하세요.',m_noto:'고를 수 있는 목표가 없습니다.',
   dv1:'1차 점화 (출발)',dv2:'2차 점화 (도착 원궤도화)',dvc:'2차 점화 (포획, 원궤도)',dvt:'합계 Δv',ttime:'전이 시간',phase:'필요 위상각',phase_h:'목표가 출발점보다 앞선 각도(공전 방향)',
   cur_phase:'현재 위상각',next_win:'다음 전이 창',eject:'탈출 각도',eject_h:o=>o?'행성 진행 방향에서 뒤로 잰 각도':'행성 역행 방향에서 뒤로 잰 각도',vinf:'탈출 초과속도 v∞',
-  plane:(d,v)=>`궤도면 차이 ${d}° — 경사 변경에 약 ${v} m/s 추가(전이 궤도의 느린 끝에서)`,assume:'원궤도·같은 평면을 가정한 값입니다.',l_cap:'도착 시 포획 점화',fly_pe:'목표 근점 고도',post:b=>`플라이바이 후 궤도 (${b} 기준)`,esc_o:'쌍곡선 — 탈출',soi_t:'영향권 통과 시간',cap_orb:'포획 궤도',after_fb:'플라이바이 후',go_win:'창 시각으로',view_tr:'전이 궤도 보기',
+  plane:(d,v)=>`목표가 전이 궤도면에서 ${d}° 벗어난 곳에 있음 — 경사 보정에 약 ${v} m/s 추가(전이 궤도의 느린 끝에서)`,assume:'원궤도·같은 평면을 가정한 값입니다.',l_cap:'도착 시 포획 점화',fly_pe:'목표 근점 고도',post:b=>`플라이바이 후 궤도 (${b} 기준)`,esc_o:'쌍곡선 — 탈출',soi_t:'영향권 통과 시간',cap_orb:'포획 궤도',after_fb:'플라이바이 후',go_win:'창 시각으로',view_tr:'전이 궤도 보기',
   burn1:'점화 1',burn2:'점화 2',arrive:'도착',
-  n_man:'출발 궤도는 장반경을 반지름으로 하는 원궤도로 봅니다. 위성으로 갈 때 위상각은 맵 뷰에서 목표가 우주선보다 앞선 각도입니다. 행성 간 전이는 패치드 코닉 근사이며, 지도에는 지금 출발했을 때(또는 다음 창에서) 전이 궤도를 그립니다.',
+  n_man:'위성·같은 천체 궤도로 갈 때 출발 궤도는 장반경을 반지름으로 하는 원궤도로 봅니다. 행성 간 전이는 출발 궤도의 근점에서 점화한다고 계산합니다(타원 궤도라면 근점 방향이 탈출 각도와 맞아야 합니다). 행성 간 전이의 반지름은 출발 시 출발 행성 거리와 도착 시 목표의 실제 거리를 씁니다(이심 궤도 반영). 위성으로 갈 때 위상각은 맵 뷰에서 목표가 우주선보다 앞선 각도입니다. 행성 간 전이는 패치드 코닉 근사이며, 지도에는 지금 출발했을 때(또는 다음 창에서) 전이 궤도를 그립니다.',
   sysnote:(p,h,R,rot,lon)=>`${p}: ${h} 반지름 ${R}, 자전 ${rot}초, KSC 경도 ${lon}°.`,kronnote:(d,y,o)=>` Kronometer 하루 ${d}초, 1년 ${y}일, 시계 오프셋 ${o}초.`,ref:' KSC 위치와 발사 창은 참고용입니다.',ecl:' 화면은 지구 공전면(황도)을 수평으로 그리므로 자전축이 약 23.4° 기울어 보입니다. KSP에서는 모든 천체의 자전축이 지구와 평행합니다. 경도·위도 읽기값은 지구 적도 기준입니다.',
   src:'데이터 출처: ',ref_dir:'0° 기준 방향',
   f_root:r=>`${gye(r)} 전체`,f_sys:h=>gye(h),f_pick:'천체 선택',help:'드래그: 회전 · 휠/핀치: 확대·축소',cv:'3D 궤도 뷰',
@@ -261,9 +261,9 @@ const I18N={
   g_orb:b=>`Other orbits around ${b}`,g_moon:b=>`Moons of ${b}`,g_sib:b=>`Bodies orbiting with ${b}`,m_none:'Add a mission orbit first.',m_noto:'No targets available.',
   dv1:'Burn 1 (departure)',dv2:'Burn 2 (circularize)',dvc:'Burn 2 (capture, circular)',dvt:'Total Δv',ttime:'Transfer time',phase:'Phase angle',phase_h:'how far the target leads the departure point (direction of orbit)',
   cur_phase:'Current phase angle',next_win:'Next window',eject:'Ejection angle',eject_h:o=>o?'measured back from the planet’s prograde':'measured back from the planet’s retrograde',vinf:'Excess speed v∞',
-  plane:(d,v)=>`Planes differ by ${d}° — plane change about ${v} m/s extra (at the slow end of the transfer)`,assume:'Assumes circular, coplanar orbits.',l_cap:'Capture burn on arrival',fly_pe:'Periapsis altitude at target',post:b=>`Orbit after flyby (around ${b})`,esc_o:'hyperbolic — escape',soi_t:'Time inside SOI',cap_orb:'Capture orbit',after_fb:'After flyby',go_win:'Go to window',view_tr:'View transfer',
+  plane:(d,v)=>`Target lies ${d}° off the transfer plane — plane correction about ${v} m/s extra (at the slow end of the transfer)`,assume:'Assumes circular, coplanar orbits.',l_cap:'Capture burn on arrival',fly_pe:'Periapsis altitude at target',post:b=>`Orbit after flyby (around ${b})`,esc_o:'hyperbolic — escape',soi_t:'Time inside SOI',cap_orb:'Capture orbit',after_fb:'After flyby',go_win:'Go to window',view_tr:'View transfer',
   burn1:'Burn 1',burn2:'Burn 2',arrive:'Arrival',
-  n_man:'The departure orbit is treated as circular with radius equal to its semi-major axis. For moon targets, the phase angle is how far the target leads your craft in map view. Interplanetary transfers use a patched-conic approximation; the map shows the transfer as if leaving now (or at the next window).',
+  n_man:'For moons and orbits around the same body, the departure orbit is treated as circular with radius equal to its semi-major axis. Interplanetary burns are computed at the departure orbit\'s periapsis (for an elliptical orbit, its periapsis must line up with the ejection angle), using the departure planet\'s distance at the burn and the target\'s real distance at arrival (eccentric orbits included). For moon targets, the phase angle is how far the target leads your craft in map view. Interplanetary transfers use a patched-conic approximation; the map shows the transfer as if leaving now (or at the next window).',
   sysnote:(p,h,R,rot,lon)=>`${p}: ${h} radius ${R}, rotation ${rot} s, KSC longitude ${lon}°.`,kronnote:(d,y,o)=>` Kronometer day ${d} s, year ${y} days, clock offset ${o} s.`,ref:' KSC position and launch windows are approximate.',ecl:' The view keeps Earth’s orbital plane (the ecliptic) level, so spin axes appear tilted about 23.4°; in KSP every body’s axis is parallel to Earth’s. Longitude/latitude readouts use Earth’s equator.',
   src:'Data: ',ref_dir:'0° reference',
   f_root:r=>`${r} system`,f_sys:h=>`${h} system`,f_pick:'Pick a body',help:'Drag: rotate · Wheel/pinch: zoom',cv:'3D orbit view',
@@ -785,21 +785,25 @@ function computeMan(t){
  const Tb=BODY[id];if(!Tb)return null;
  const altIn=num(S.man.alt),alt=S.man.alt!==''&&altIn>=0?altIn*1000:defAlt(Tb);
  if(Tb.parent===o.body){                       // to a moon of the departure body
-  const h=hoh(B.mu,el.a,Tb.a),vinf=Math.abs(Math.sqrt(B.mu/Tb.a)-h.va),d=angBetween(Bo.W,Tb.B.W);
-  const arr=relState(Tb,t+h.T).pos;
-  const m={type:'moon',o,Tb,alt,center:o.body,r1:el.a,r2:Tb.a,h,dv1:h.dv1,dv2:capture(vinf,Tb,alt),vinf2:vinf,T:h.T,phase:wrapPi(Math.PI-Tb.n*h.T),W:Tb.B.W,u:mul(arr,-1),arr,plane:d,pc:2*Math.min(h.vp,h.va)*Math.sin(d/2)};
+  let h=hoh(B.mu,el.a,Tb.a),arr;for(let k=0;k<6;k++){arr=relState(Tb,t+h.T).pos;h=hoh(B.mu,el.a,len(arr))}   // target's real distance at arrival
+  const vinf=Math.abs(Math.sqrt(B.mu/Tb.a)-h.va),d=angBetween(Bo.W,Tb.B.W);
+  const m={type:'moon',o,Tb,alt,center:o.body,r1:el.a,r2:len(arr),h,dv1:h.dv1,dv2:capture(vinf,Tb,alt),vinf2:vinf,T:h.T,phase:wrapPi(Math.PI-Tb.n*h.T),W:Tb.B.W,u:mul(arr,-1),arr,plane:d,pc:2*Math.min(h.vp,h.va)*Math.sin(d/2)};
   m.g=arrival(m,t+h.T,B.mu);m.dv2=m.g.dvc;m.cb=B;return m;
  }
  if(B.parent&&Tb.parent===B.parent){          // to a body sharing the departure body's parent (patched conics)
-  const G=BODY[B.parent],h=hoh(G.mu,B.a,Tb.a),rp=el.a,v1=h.dv1;
-  const dv1=Math.sqrt(v1*v1+2*B.mu/rp)-Math.sqrt(B.mu/rp),ecc=1+rp*v1*v1/B.mu,eject=Math.acos(-1/ecc);
-  const W=Tb.B.W,theta=wrapPi(Math.PI-Tb.n*h.T),rate=Tb.n-B.n,phi=phaseAt(B,Tb,t,W);
-  // first time from now when the phase error crosses zero: scan ahead in 1/240-synodic steps, then bisect
-  const syn=TAU/Math.abs(rate),err=x=>wrapPi(phaseAt(B,Tb,t+x,W)-theta),st=syn/240;let dt=0,e0=err(0);
-  if(Math.abs(e0)>1e-6)for(let x=st;x<=syn*1.3;x+=st){const e1=err(x);if(Math.sign(e1)!==Math.sign(e0)&&Math.abs(e1-e0)<Math.PI){let lo=x-st,hi=x;for(let k=0;k<50;k++){const md=(lo+hi)/2;if(Math.sign(err(md))===Math.sign(e0))lo=md;else hi=md}dt=hi;break}e0=e1}
-  const tw=t+dt,d=angBetween(B.B.W,W),arr=relState(Tb,tw+h.T).pos;
-  const m={type:'sib',o,Tb,alt,center:G.key,from:B,r1:B.a,r2:Tb.a,h,dv1,dv2:capture(h.dv2,Tb,alt),vinf1:v1,vinf2:h.dv2,eject,out:Tb.a>B.a,T:h.T,phase:theta,cur:phi,tw,
-   W,u:relState(B,tw).pos,arr,plane:d,pc:2*Math.min(h.vp,h.va)*Math.sin(d/2)};
+  // real geometry: r1 = departure body's distance at the burn, r2 = target's distance at arrival (iterated with the
+  // transfer time), and the window is when the target arrives opposite the departure point (in the departure plane)
+  const G=BODY[B.parent],W=B.B.W,mu=G.mu,Wt=Tb.B.W;
+  const geo=td=>{const u=relState(B,td).pos,r1=len(u);let r2=Tb.a,T=0,rv;for(let k=0;k<40;k++){T=Math.PI*Math.sqrt(((r1+r2)/2)**3/mu);rv=relState(Tb,td+T).pos;const n2=len(rv);if(Math.abs(n2-r2)<1e-9*n2){r2=n2;break}r2=k<20?n2:(r2+n2)/2}T=Math.PI*Math.sqrt(((r1+r2)/2)**3/mu);rv=relState(Tb,td+T).pos;return {u,r1,r2:len(rv),T,rv}};
+  const err=x=>{const g=geo(t+x),pr=sub(g.rv,mul(W,dot(g.rv,W))),nu=mul(g.u,-1);return Math.atan2(dot(W,cross(nu,pr)),dot(nu,pr))};
+  const rate=Tb.n-B.n,syn=TAU/Math.abs(rate),st=syn/240;let dt=0,e0=err(0);
+  if(Math.abs(e0)>1e-6)for(let x=st;x<=syn*1.6;x+=st){const e1=err(x);if(Math.sign(e1)!==Math.sign(e0)&&Math.abs(e1-e0)<Math.PI){let lo=x-st,hi=x;for(let k=0;k<50;k++){const md=(lo+hi)/2;if(Math.sign(err(md))===Math.sign(e0))lo=md;else hi=md}dt=hi;break}e0=e1}
+  const tw=t+dt,g=geo(tw),h=hoh(mu,g.r1,g.r2),rp=el.a*(1-el.e),v1=h.dv1;   // burn at the departure orbit's periapsis
+  const dv1=Math.sqrt(v1*v1+2*B.mu/rp)-Math.sqrt(B.mu*(2/rp-1/el.a)),ecc=1+rp*v1*v1/B.mu,eject=Math.acos(-1/ecc);
+  const theta=phaseAt(B,Tb,tw,W),   // phase at the window (exact for eccentric targets)
+   phi=phaseAt(B,Tb,t,W),d=angBetween(W,Wt),zoff=dot(g.rv,W);
+  const m={type:'sib',o,Tb,alt,center:G.key,from:B,r1:g.r1,r2:g.r2,h,dv1,dv2:0,vinf1:v1,eject,out:g.r2>g.r1,T:h.T,phase:theta,cur:phi,tw,
+   W,u:g.u,arr:g.rv,zoff,plane:Math.abs(Math.asin(zoff/g.r2)),pc:2*Math.min(h.vp,h.va)*Math.sin(Math.abs(Math.asin(zoff/g.r2))/2)};
   m.g=arrival(m,tw+h.T,G.mu);m.dv2=m.g.dvc;m.cb=G;return m;
  }
  return null;
@@ -808,7 +812,7 @@ function computeMan(t){
 // the resulting orbit around the transfer's central body. All vectors relative to the central body, computation frame.
 function arrival(m,tA,Cmu){
  const Tb=m.Tb,W=m.W,rA=relState(Tb,tA).pos,th=norm(cross(W,norm(rA)));
- const vc=Math.sqrt(Cmu/Tb.a),vel=tt=>mul(norm(cross(W,relState(Tb,tt).pos)),vc);   // circular target speed, as in the Hohmann numbers
+ const vel=tt=>mul(sub(relState(Tb,tt+1).pos,relState(Tb,tt-1).pos),.5);   // target's real velocity (r2 is its real distance)
  let V=sub(mul(th,m.h.va),vel(tA));V=sub(V,mul(W,dot(V,W)));
  const vi=len(V),mu=Tb.mu,rp=Tb.R+m.alt,e=1+rp*vi*vi/mu,p=rp*(1+e),be=Math.acos(1/e),Vh=norm(V);
  const rot=(v,a)=>add(mul(v,Math.cos(a)),mul(cross(W,v),Math.sin(a)));
@@ -851,15 +855,15 @@ $('manOut').addEventListener('click',e=>{const b=e.target.closest('button[data-a
  if(b.dataset.a==='win'){if(S.play)$('play').click();setT(MAN.tw)}
  if(b.dataset.a==='view')setFocus(MAN.center,Math.max(MAN.r1,MAN.r2)*2.6)});
 // half ellipse from r1 (direction u) to r2 on the far side, in the plane with normal W (display coords)
-function transferPts(c,W,u,r1,r2,N=120){
+function transferPts(c,W,u,r1,r2,N=120,zoff=0){
  u=norm(sub(u,mul(W,dot(u,W))));const v=cross(W,u),a=(r1+r2)/2,e=Math.abs(r2-r1)/(r1+r2),p=a*(1-e*e),sg=r2>=r1?1:-1,pts=[];
- for(let k=0;k<=N;k++){const f=k/N*Math.PI,r=p/(1+sg*e*Math.cos(f));pts.push(add(c,add(mul(u,r*Math.cos(f)),mul(v,r*Math.sin(f)))))}
+ for(let k=0;k<=N;k++){const f=k/N*Math.PI,r=p/(1+sg*e*Math.cos(f));pts.push(add(c,add(add(mul(u,r*Math.cos(f)),mul(v,r*Math.sin(f))),mul(W,zoff*(1-Math.cos(f))/2))))}
  return pts;   // outward: periapsis at u; inward: apoapsis at u
 }
 function drawMan(w,h){
  if(!MAN||!S.man.show)return;
  const m=MAN,c=bodyPos(m.center,S.t);if(pxAt(c,Math.max(m.r1,m.r2))<6)return;
- const col_=DARK?'#ff9a3c':'#c25e00',W=xf(m.W),pts=transferPts(c,W,xf(m.u),m.r1,m.r2);
+ const col_=DARK?'#ff9a3c':'#c25e00',W=xf(m.W),z0=m.zoff||0,pts=transferPts(c,W,xf(m.u),m.r1,Math.sqrt(Math.max(0,m.r2*m.r2-z0*z0)),120,z0);
  stroke(pline(pts,false),col_,2,.95,[7,5]);
  const a=pts[0],b=pts[pts.length-1];marker(a,col_,4);marker(b,col_,4);
  label(a,tr('burn1')+' · '+fmtV(m.dv1),col_,8,14);label(b,(m.Tb?tr('arrive')+' '+dispName(m.Tb.key):tr('burn2'))+' · '+fmtV(m.dv2),col_,8,14);
