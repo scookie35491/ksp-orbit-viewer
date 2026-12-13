@@ -4,7 +4,7 @@
 
 ## 1. 프로젝트 개요
 
-Kerbal Space Program(KSP)의 항성계를 3D 와이어프레임으로 보여주는 브라우저용 단일 페이지 도구. 현재 **v0.4.1** (`VERSION` 상수, README 변경 이력).
+Kerbal Space Program(KSP)의 항성계를 3D 와이어프레임으로 보여주는 브라우저용 단일 페이지 도구. 현재 **v0.5.0** (`VERSION` 상수, README 변경 이력).
 
 - 행성계 프리셋: JNSQ 1x(기본), JNSQ 2.7x, 스톡, 스톡+OPM+MPE, RSS. 모두 항성 아래 전체 천체 트리를 갖는다.
 - 게임 내 날짜(Year/Day/시:분:초)를 입력하면 그 시각의 모든 천체 위치를 케플러 궤도로 계산해 그린다.
@@ -39,6 +39,7 @@ CLAUDE.md      이 파일
 | UI | `syncInputs`, `setT`, `readInputs`, `renderList`, `updateWins`, `updateDyn`, `sysNote`, `buildFbar`, `setFocus` | 입력창·목록·읽기값. 초점은 천체 이름 또는 `'sys'`(모행성 계) |
 | 렌더 | `setCam`, `toCam`, `scr`, `proj`, `pxAt`, `offscreen`, `orbitPts`, `pline`, `seg`, `sphere`, `ring`, `col`, `draw` | 원근 투영, 근평면 클리핑, 와이어프레임. 아래 '렌더링 규칙' 참고 |
 | 기동(호만) | `S.man={from,to,alt,show,cap}`, `hoh`, `arrival`, `drawFly`, `capture`, `defAlt`, `manTargets`, `renderMan`, `phaseAt`, `computeMan`, `updateMan`, `transferPts`, `drawMan` | 출발 궤도(미션 궤도) → 목표. 종류: `orb`(같은 천체의 다른 궤도), `moon`(모천체의 위성, 위상각만), `sib`(모천체와 같은 부모를 도는 천체, 패치드 코닉: v∞·탈출각·다음 창). 모두 원궤도·동일 평면 가정, 평면 차이 0.5° 넘으면 경고. `arrival`: 도착 v∞(원궤도 목표 속도 기준)로 순행 쌍곡선(근점 = R+도착 고도)을 만들고, 포획 궤도 또는 영향권 이탈 상태벡터 → 모천체 기준 궤도를 계산. 영향권 안 구간은 목표의 **현재** 위치에 붙여 그리고, 플라이바이 후 궤도는 도착 시점 기준 모천체 좌표로 그린다. 다음 창은 위상 오차를 1/240 회합주기 간격으로 훑은 뒤 이분법. `sib`는 `geo(td)`로 r1=출발 행성 실제 거리, r2=도착 시 목표 실제 거리(전이 시간과 반복 수렴)를 쓰고, 창 조건은 '도착 시 목표가 출발점 반대편(출발 행성 궤도면에 투영)'. 전이 호는 출발 궤도면에 그리되 목표의 면외 성분(`zoff`)을 (1−cos f)/2로 섞어 끝점이 정확히 목표에 닿게 한다. 점검: 모든 행성에서 호 끝과 목표 위치 차이 0 km |
+| 지속 점화 | `S.man.mode('h'/'lt'),F,M,I,P`(kN·t·s·t 문자열), `spiral`, `computeLT`, `updateLT`, `drawLT`, `LTC`(입력 키 캐시), `rotW` | `spiral(mu,r0,lim,F,m0,mdot,dir,mMin,rMin)`: 2D RK4, 추력은 속도 방향(dir ±1). `lim==='esc'`는 E≥0까지. 반지름 목표는 ①먼 쪽 궤도 끝(ra/rp)이 lim에 닿을 때까지 점화 ②그 궤도 끝(vr 부호 변화)까지 관성 비행 ③원궤도화 점화(e>0.05면 궤도 끝 ±60°에서만, rp≥0.995·lim 또는 ra≤1.005·lim에서 종료). 강한 추력이면 호만, 약하면 Edelbaum |v1−v2|에 수렴(점검: Kerbin→Duna 1,752~1,914 m/s, 호만 1,744·Edelbaum 1,764). 행성 간: 탈출 나선(출발 궤도→E≥0) + 태양 기준 전이(r1=출발 행성 실제 거리, r2=도착 시 목표 실제 거리 3회 갱신) + 포획 나선(포획 궤도에서의 탈출 나선을 뒤집은 근사, 질량은 로켓 방정식). 창은 호만과 같은 훑기+이분법. 매 틱 재계산하지 않고 입력이 바뀔 때만 |
 | 입력·루프 | pointer/wheel 핸들러, `frame` | 드래그 회전, 휠·핀치 확대, `dirty` 플래그로 필요할 때만 다시 그림 |
 
 ### 렌더링 규칙 (v0.2.2)

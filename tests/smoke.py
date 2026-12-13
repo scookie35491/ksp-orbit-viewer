@@ -101,11 +101,23 @@ async def main():
             fails.append("maneuver dv1 not found")
         elif not 900 <= float(m.group(1).replace(",", "")) <= 960:
             fails.append(f"maneuver dv1 {m.group(1)} m/s out of range")
-        await pg.select_option("#mCap", "0")
+        await pg.click("#mCap")
         await pg.wait_for_timeout(50)
         if "플라이바이 후 궤도" not in await pg.inner_text("#manOut"):
             fails.append("flyby readout missing")
-        await pg.select_option("#mCap", "1")
+        await pg.click("#mCap")
+        # continuous burn: 2 kN / 5 t / Isp 4200 from 100 km LKO to Mun; total dv between Hohmann (~1.2 km/s) and ~2.5 km/s
+        await pg.click("#mModeL")
+        for f, v in [("#ltF", "2"), ("#ltM", "5"), ("#ltI", "4200")]:
+            await pg.fill(f, v)
+            await pg.press(f, "Tab")
+        await pg.wait_for_timeout(100)
+        m = re.search(r"Δv\s*([\d,.]+) m/s", await pg.inner_text("#manOut"))
+        if not m:
+            fails.append("low-thrust dv not found")
+        elif not 1100 <= float(m.group(1).replace(",", "")) <= 2500:
+            fails.append(f"low-thrust dv {m.group(1)} m/s out of range")
+        await pg.click("#mModeH")
 
         # language switch
         await pg.click("#langBtn")
