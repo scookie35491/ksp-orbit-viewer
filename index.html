@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>KSP Kerbin 계 궤도 뷰어</title>
-<meta name="claude:search" content="Kerbal Space Program(스톡과 JNSQ 모드)의 Kerbin, Mun, Minmus 계를 3D 와이어프레임 그리드로 보여주는 궤도 뷰어. 게임 내 시간을 입력하면 Mun과 Minmus의 위치를 계산해 표시하고, 계약 미션의 원점·근점 고도, 경사각, 승교점 경도, 근점 편각을 넣으면 목표 궤도와 KSC 발사 창을 보여 준다. 드래그로 회전하고 휠로 확대하는 어두운 3D 플라네타리움 형태의 도구.">
+<title>KSP 궤도 뷰어</title>
+<meta name="claude:search" content="Kerbal Space Program 궤도 뷰어 (KSP orbit viewer). 스톡, JNSQ, OPM+MPE, RSS 행성계를 3D 와이어프레임 그리드로 보여 준다. 게임 내 시간을 넣으면 행성과 위성 위치를 케플러 궤도로 계산하고, 계약 미션 궤도(Ap, Pe, 경사각, LAN, AoP)와 발사 창을 표시한다. 한국어/영어 전환.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Space+Grotesk:wght@600&display=swap">
 <style>
@@ -14,15 +14,25 @@
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;height:100dvh;display:grid;grid-template-rows:auto minmax(0,1fr)}
 h1,h2{font-family:"Space Grotesk",Inter,system-ui,sans-serif;font-weight:600;margin:0}
 button,input,select{font:inherit;font-size:16px;color:inherit}
-button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--acc2);outline-offset:1px}
+button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid var(--acc2);outline-offset:1px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
 <style>
-header{background:var(--acc);color:#fff;padding:10px 16px;display:flex;gap:12px;align-items:baseline;flex-wrap:wrap}
+header{background:var(--acc);color:#fff;padding:8px 16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
 header h1{font-size:20px;line-height:1.1}
-header span{font-size:13px;opacity:.85}
+header .sub{font-size:13px;opacity:.85;flex:1 1 auto}
+header .ver{font-size:12px;opacity:.75;font-variant-numeric:tabular-nums}
+.lang{position:relative;margin-left:auto}
+.lang summary{list-style:none;display:flex;align-items:center;gap:8px;cursor:pointer;border:1px solid rgba(255,255,255,.45);border-radius:6px;padding:4px 10px;min-height:36px;font-size:14px;user-select:none}
+.lang summary::-webkit-details-marker{display:none}
+.lang summary::after{content:"";border:4px solid transparent;border-top-color:#fff;margin-top:4px}
+.lang[open] summary{background:rgba(255,255,255,.15)}
+.lang ul{position:absolute;right:0;top:calc(100% + 4px);margin:0;padding:4px;list-style:none;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:8px;box-shadow:0 6px 20px rgba(0,0,0,.25);z-index:10;min-width:150px}
+.lang li button{display:flex;gap:10px;align-items:center;width:100%;background:none;border:0;border-radius:5px;padding:8px 10px;cursor:pointer;font-size:14px;text-align:left}
+.lang li button:hover,.lang li button[aria-checked=true]{background:var(--zone)}
+.flag{width:24px;height:16px;flex:none;border-radius:2px;box-shadow:0 0 0 1px rgba(0,0,0,.25);display:block}
 main{display:grid;grid-template-columns:370px minmax(0,1fr);min-height:0}
 aside{overflow-y:auto;border-right:1px solid var(--line);padding:0 0 24px}
 section{padding:14px 16px;border-bottom:1px solid var(--line)}
@@ -33,8 +43,8 @@ canvas:active{cursor:grabbing}
 .hud{position:absolute;left:12px;top:10px;font:600 15px/1.3 "Space Grotesk",Inter,sans-serif;pointer-events:none}
 .hud small{display:block;font:13px Inter,sans-serif;color:var(--mut)}
 .help{position:absolute;right:12px;bottom:10px;font-size:13px;color:var(--mut);pointer-events:none;text-align:right}
-.fbar{position:absolute;right:12px;top:10px;display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
-.fbar button{background:var(--zone);border:1px solid var(--line);border-radius:6px;padding:6px 10px;min-height:36px;cursor:pointer;font-size:14px}
+.fbar{position:absolute;right:12px;top:10px;display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;max-width:calc(100% - 200px)}
+.fbar button,.fbar select{background:var(--zone);border:1px solid var(--line);border-radius:6px;padding:6px 10px;min-height:36px;cursor:pointer;font-size:14px;width:auto}
 .fbar button[aria-pressed=true]{background:var(--acc);color:#fff;border-color:var(--acc)}
 .row{display:grid;gap:6px;margin-bottom:8px}
 .c5{grid-template-columns:1.2fr 1.2fr 1fr 1fr 1fr}.c2{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.c3{grid-template-columns:repeat(3,minmax(0,1fr))}.c4{grid-template-columns:repeat(4,minmax(0,1fr))}
@@ -49,45 +59,53 @@ input,select{background:var(--zone);border:1px solid var(--line);border-radius:6
 .chk input{width:18px;min-height:18px;height:18px;accent-color:var(--acc)}
 .chk label{display:flex;align-items:center;gap:6px}
 </style>
-<header><h1>KSP 궤도 뷰어 · Kerbin 계</h1><span>Kerbin · Mun · Minmus — JNSQ·스톡 궤도 요소</span></header>
+<header>
+ <h1 data-i="title">KSP 궤도 뷰어</h1><span class="sub" id="hsub"></span><span class="ver" id="ver"></span>
+ <details class="lang" id="lang">
+  <summary id="langBtn" aria-haspopup="menu"></summary>
+  <ul role="menu" id="langMenu"></ul>
+ </details>
+</header>
 <main>
 <aside>
 <section>
-<h2>게임 내 시간</h2>
-<label class="f" style="margin-bottom:8px">행성계<select id="sys"><option value="jnsq1">JNSQ 1x (스톡 스케일)</option><option value="jnsq">JNSQ 기본 (2.7x)</option><option value="stock">스톡</option></select></label>
+<h2 data-i="h_time">게임 내 시간</h2>
+<label class="f" style="margin-bottom:8px"><span data-i="l_sys">행성계</span><select id="sys"></select></label>
 <div class="row c5" id="dateRow">
- <label class="f">Year<input id="tY" type="number" min="1" step="1" inputmode="numeric"></label>
- <label class="f">Day<input id="tD" type="number" min="1" step="1" inputmode="numeric"></label>
- <label class="f">시<input id="th" type="number" min="0" step="1" inputmode="numeric"></label>
- <label class="f">분<input id="tm" type="number" min="0" step="1" inputmode="numeric"></label>
- <label class="f">초<input id="ts" type="number" min="0" step="1" inputmode="numeric"></label>
+ <label class="f"><span data-i="l_Y">Year</span><input id="tY" type="number" min="1" step="1" inputmode="numeric"></label>
+ <label class="f"><span data-i="l_D">Day</span><input id="tD" type="number" min="1" step="1" inputmode="numeric"></label>
+ <label class="f"><span data-i="l_h">시</span><input id="th" type="number" min="0" step="1" inputmode="numeric"></label>
+ <label class="f"><span data-i="l_m">분</span><input id="tm" type="number" min="0" step="1" inputmode="numeric"></label>
+ <label class="f"><span data-i="l_s">초</span><input id="ts" type="number" min="0" step="1" inputmode="numeric"></label>
 </div>
 <div class="row c2">
- <label class="f">UT (초)<input id="tUT" type="text" inputmode="decimal"></label>
- <label class="f">달력<select id="cal"><option value="kron">Kronometer (모드 달력)</option><option value="kerbin">Kerbin (6시간/일, 426일/년)</option><option value="earth">Earth (24시간/일, 365일/년)</option></select></label>
+ <label class="f"><span data-i="l_ut">UT (초)</span><input id="tUT" type="text" inputmode="decimal"></label>
+ <label class="f"><span data-i="l_cal">달력</span><select id="cal"><option value="kron" data-i="cal_kron"></option><option value="kerbin" data-i="cal_kerbin"></option><option value="earth" data-i="cal_earth"></option><option value="real" data-i="cal_real"></option></select></label>
 </div>
 <div class="row c4">
- <button class="btn" data-step="-1d">−1일</button><button class="btn" data-step="-1h">−1시간</button><button class="btn" data-step="1h">+1시간</button><button class="btn" data-step="1d">+1일</button>
+ <button class="btn" data-step="-1d" data-i="b_m1d">−1일</button><button class="btn" data-step="-1h" data-i="b_m1h">−1시간</button><button class="btn" data-step="1h" data-i="b_p1h">+1시간</button><button class="btn" data-step="1d" data-i="b_p1d">+1일</button>
 </div>
 <div class="row c2">
- <button class="btn pri" id="play">▶ 재생</button>
- <select id="warp" aria-label="시간 가속"><option value="1">×1</option><option value="10">×10</option><option value="100">×100</option><option value="1000">×1,000</option><option value="10000">×10,000</option><option value="100000">×100,000</option></select>
+ <button class="btn pri" id="play"></button>
+ <select id="warp" data-ia="a_warp"><option value="1">×1</option><option value="10">×10</option><option value="100">×100</option><option value="1000">×1,000</option><option value="10000">×10,000</option><option value="100000">×100,000</option><option value="1000000">×1,000,000</option></select>
 </div>
-<p class="note">KSP 화면 왼쪽 위의 Year·Day·시각을 그대로 넣으면 됩니다. 게임 설정에서 Earth 시간을 쓰면 달력을 바꾸세요.</p>
+<p class="note" data-i="n_time"></p>
 </section>
 <style>
 .moons{display:grid;gap:10px}
 .moon h3{margin:0 0 2px;font:600 14px Inter,sans-serif;display:flex;gap:6px;align-items:center}
+.moon h3 button{margin-left:auto;background:none;border:1px solid var(--line);border-radius:5px;padding:0 8px;min-height:28px;cursor:pointer;font-size:12px;color:var(--mut)}
 .sw{width:10px;height:10px;border-radius:50%;background:var(--c);display:inline-block}
 </style>
 <section>
-<h2>위성 위치</h2>
+<h2 id="moonTitle"></h2>
 <div class="moons" id="moonOut"></div>
-<p class="note">경도는 기준 방향(그리드의 0° 화살표)에서 공전 방향으로 잰 각도입니다.</p>
+<p class="note" data-i="n_lon"></p>
 </section>
 <style>
 #orbList{display:grid;gap:10px;margin-top:12px}
 .orb{border:1px solid var(--line);border-left:4px solid var(--c);border-radius:6px;padding:8px 10px;background:var(--zone)}
+.orb.off{opacity:.6}
 .oh{display:flex;justify-content:space-between;gap:8px;align-items:center}
 .oh label{display:flex;gap:8px;align-items:center;font-weight:600}
 .oh input{width:18px;height:18px;min-height:18px;accent-color:var(--c)}
@@ -102,52 +120,51 @@ input,select{background:var(--zone);border:1px solid var(--line);border-radius:6
 #status button{background:none;border:0;color:var(--acc2);text-decoration:underline;cursor:pointer;font-size:13px;padding:0}
 </style>
 <section>
-<h2>미션 궤도</h2>
+<h2 data-i="h_orb">미션 궤도</h2>
 <form id="oform">
 <div class="row c2">
- <label class="f">이름<input id="oName" type="text" placeholder="예: 계약 위성 1"></label>
- <label class="f">중심 천체<select id="oBody"><option>Kerbin</option><option>Mun</option><option>Minmus</option></select></label>
+ <label class="f"><span data-i="l_name">이름</span><input id="oName" type="text" data-iph="ph_name"></label>
+ <label class="f"><span data-i="l_body">중심 천체</span><select id="oBody"></select></label>
 </div>
 <div class="row c2">
- <label class="f">입력 방식<select id="oMode"><option value="apsis">Ap / Pe 고도</option><option value="sma">장반경 / 이심률</option></select></label>
- <label class="f">거리 단위<select id="oUnit"><option value="m">m (계약창 그대로)</option><option value="km">km</option></select></label>
+ <label class="f"><span data-i="l_mode">입력 방식</span><select id="oMode"><option value="apsis" data-i="o_apsis"></option><option value="sma" data-i="o_sma"></option></select></label>
+ <label class="f"><span data-i="l_unit">거리 단위</span><select id="oUnit"><option value="m" data-i="o_m"></option><option value="km">km</option></select></label>
 </div>
 <div class="row c2">
- <label class="f"><span id="lA">원점(Ap) 고도</span><input id="oA" type="text" inputmode="decimal" required></label>
- <label class="f"><span id="lB">근점(Pe) 고도</span><input id="oB" type="text" inputmode="decimal" required></label>
+ <label class="f"><span id="lA"></span><input id="oA" type="text" inputmode="decimal" required></label>
+ <label class="f"><span id="lB"></span><input id="oB" type="text" inputmode="decimal" required></label>
 </div>
 <div class="row c3">
- <label class="f">경사각 i (°)<input id="oI" type="text" inputmode="decimal" placeholder="0"></label>
- <label class="f">승교점 경도 LAN (°)<input id="oO" type="text" inputmode="decimal" placeholder="0"></label>
- <label class="f">근점 편각 AoP (°)<input id="oW" type="text" inputmode="decimal" placeholder="0"></label>
+ <label class="f"><span data-i="l_i">경사각 i (°)</span><input id="oI" type="text" inputmode="decimal" placeholder="0"></label>
+ <label class="f"><span data-i="l_O">승교점 경도 LAN (°)</span><input id="oO" type="text" inputmode="decimal" placeholder="0"></label>
+ <label class="f"><span data-i="l_w">근점 편각 AoP (°)</span><input id="oW" type="text" inputmode="decimal" placeholder="0"></label>
 </div>
 <div class="row c2">
- <button class="btn pri" id="oAdd" type="submit">궤도 추가</button>
- <button class="btn" id="oCancel" type="button" hidden>편집 취소</button>
+ <button class="btn pri" id="oAdd" type="submit"></button>
+ <button class="btn" id="oCancel" type="button" hidden data-i="b_cancel"></button>
 </div>
 </form>
 <p id="status" role="status"></p>
 <div id="orbList"></div>
-<p class="note">고도는 해수면 기준입니다(계약창의 Apoapsis·Periapsis 값). 쉼표가 들어간 숫자도 그대로 붙여 넣을 수 있습니다.</p>
+<p class="note" data-i="n_orb"></p>
 </section>
 <section>
-<h2>표시</h2>
+<h2 data-i="h_show">표시</h2>
 <div class="chk">
- <label><input type="checkbox" id="sGrid" checked>그리드</label>
- <label><input type="checkbox" id="sSoi" checked>SOI</label>
- <label><input type="checkbox" id="sLab" checked>라벨</label>
- <label><input type="checkbox" id="sKsc" checked>KSC</label>
+ <label><input type="checkbox" id="sGrid" checked><span data-i="s_grid"></span></label>
+ <label><input type="checkbox" id="sSoi" checked><span>SOI</span></label>
+ <label><input type="checkbox" id="sLab" checked><span data-i="s_lab"></span></label>
+ <label><input type="checkbox" id="sKsc" checked><span>KSC</span></label>
 </div>
 <p class="note" id="kscNote"></p>
+<p class="note" id="srcNote"></p>
 </section>
 </aside>
 <div class="view" id="view">
- <canvas id="cv" aria-label="Kerbin 계 3D 궤도 뷰"></canvas>
+ <canvas id="cv"></canvas>
  <div class="hud" id="hud"></div>
- <div class="fbar" id="fbar">
-  <button data-f="sys" aria-pressed="true">전체</button><button data-f="Kerbin">Kerbin</button><button data-f="Mun">Mun</button><button data-f="Minmus">Minmus</button>
- </div>
- <div class="help">드래그: 회전 · 휠/핀치: 확대·축소</div>
+ <div class="fbar" id="fbar"></div>
+ <div class="help" data-i="help"></div>
 </div>
 </main>
 <style>
@@ -156,33 +173,257 @@ input,select{background:var(--zone);border:1px solid var(--line);border-radius:6
  main{grid-template-columns:1fr;display:flex;flex-direction:column}
  .view{height:62vh;order:-1;border-bottom:1px solid var(--line)}
  aside{overflow:visible;border-right:0}
+ .fbar{max-width:calc(100% - 24px);top:auto;bottom:34px}
+ header .sub{display:none}
 }
 </style>
 <script>
 {
+const VERSION='0.2.0';
 const D2R=Math.PI/180, TAU=Math.PI*2;
-const G0=9.80665;
-// JNSQ: GameData/JNSQ/JNSQ_Bodies/*.cfg, Rescale_1X multiplies radius & SMA by 0.4 and halves Kerbin's rotation
-function jnsq(s){
- const one=s<1,Rs=175750000*s,muS=27.7*G0*Rs*Rs,Rk=1.6e6*s,muK=G0*Rk*Rk,ak=37525647898.4324*s;
- const T=TAU*Math.sqrt(ak**3/muS),rot=one?21600:43200,solar=1/(1/rot-1/T);
- const moon=(key,a,R,gee,e,i,O,w,M0)=>{const mu=gee*G0*R*R;return {key,a,R,mu,e,i,O,w,M0,soi:a*(mu/muK)**0.4}};
- return {K:{key:'Kerbin',R:Rk,mu:muK,soi:ak*(muK/muS)**0.4,rot,atm:one?7e4:8e4,initRot:180},
-  moons:[moon('Mun',90960000*s,4e5*s,.145,.005,.5,45,165,0),moon('Minmus',146970000*s,1.6e5*s,.05,.03,6,75,315,30*D2R)],
-  ksc:{lat:0,lon:-91.8},kron:{day:solar,year:T,off:one?10800:21600}};
-}
+
+// ===== i18n =====
+const FLAGS={
+ ko:'<svg class="flag" viewBox="0 0 36 24" aria-hidden="true"><rect width="36" height="24" fill="#fff"/><g transform="translate(18 12) rotate(33.7)"><path d="M-6 0a6 6 0 0 1 12 0a3 3 0 0 1-6 0a3 3 0 0 0-6 0z" fill="#cd2e3a"/><path d="M-6 0a6 6 0 0 0 12 0a3 3 0 0 0-6 0a3 3 0 0 1-6 0z" fill="#0047a0"/></g><g fill="#000"><g transform="translate(18 12) rotate(-56.3) translate(0 -10.5)"><rect x="-3" y="-1.6" width="6" height=".9"/><rect x="-3" y="-.45" width="6" height=".9"/><rect x="-3" y=".7" width="6" height=".9"/></g><g transform="translate(18 12) rotate(56.3) translate(0 -10.5)"><rect x="-3" y="-1.6" width="6" height=".9"/><rect x="-3" y="-.45" width="2.6" height=".9"/><rect x=".4" y="-.45" width="2.6" height=".9"/><rect x="-3" y=".7" width="6" height=".9"/></g><g transform="translate(18 12) rotate(123.7) translate(0 -10.5)"><rect x="-3" y="-1.6" width="2.6" height=".9"/><rect x=".4" y="-1.6" width="2.6" height=".9"/><rect x="-3" y="-.45" width="6" height=".9"/><rect x="-3" y=".7" width="2.6" height=".9"/><rect x=".4" y=".7" width="2.6" height=".9"/></g><g transform="translate(18 12) rotate(-123.7) translate(0 -10.5)"><rect x="-3" y="-1.6" width="2.6" height=".9"/><rect x=".4" y="-1.6" width="2.6" height=".9"/><rect x="-3" y="-.45" width="2.6" height=".9"/><rect x=".4" y="-.45" width="2.6" height=".9"/><rect x="-3" y=".7" width="2.6" height=".9"/><rect x=".4" y=".7" width="2.6" height=".9"/></g></g></svg>',
+ en:'<svg class="flag" viewBox="0 0 38 20" preserveAspectRatio="none" aria-hidden="true"><rect width="38" height="20" fill="#fff"/><g fill="#b22234"><rect y="0" width="38" height="1.54"/><rect y="3.08" width="38" height="1.54"/><rect y="6.15" width="38" height="1.54"/><rect y="9.23" width="38" height="1.54"/><rect y="12.3" width="38" height="1.54"/><rect y="15.4" width="38" height="1.54"/><rect y="18.46" width="38" height="1.54"/></g><rect width="15.2" height="10.77" fill="#3c3b6e"/><g fill="#fff"><circle cx="2.5" cy="2" r=".6"/><circle cx="6" cy="2" r=".6"/><circle cx="9.5" cy="2" r=".6"/><circle cx="13" cy="2" r=".6"/><circle cx="4.2" cy="4.2" r=".6"/><circle cx="7.7" cy="4.2" r=".6"/><circle cx="11.2" cy="4.2" r=".6"/><circle cx="2.5" cy="6.4" r=".6"/><circle cx="6" cy="6.4" r=".6"/><circle cx="9.5" cy="6.4" r=".6"/><circle cx="13" cy="6.4" r=".6"/><circle cx="4.2" cy="8.6" r=".6"/><circle cx="7.7" cy="8.6" r=".6"/><circle cx="11.2" cy="8.6" r=".6"/></g></svg>'};
+const LANGS={ko:'한국어',en:'English'};
+const gye=b=>b==='태양'?'태양계':`${b} 계`;
+const I18N={
+ ko:{title:'KSP 궤도 뷰어',sub:s=>`${s} — 행성·위성 위치, 미션 궤도, 발사 창`,lang:'언어',
+  h_time:'게임 내 시간',l_sys:'행성계',l_Y:'Year',l_D:'Day',l_h:'시',l_m:'분',l_s:'초',l_ut:'UT (초)',l_cal:'달력',
+  cal_kron:'Kronometer (모드 달력)',cal_kerbin:'Kerbin (6시간/일, 426일/년)',cal_earth:'Earth (24시간/일, 365일/년)',cal_real:'실제 날짜 (RSS, 1951-01-01 시작)',
+  b_m1d:'−1일',b_m1h:'−1시간',b_p1h:'+1시간',b_p1d:'+1일',play:'▶ 재생',pause:'⏸ 정지',a_warp:'시간 가속',
+  n_time:'KSP 화면 왼쪽 위의 Year·Day·시각을 그대로 넣으면 됩니다. 게임 설정에서 Earth 시간을 쓰면 달력을 바꾸세요.',
+  moons_of:b=>`${gye(b)} 천체 위치`,orbit_of:b=>`${b} 궤도`,n_lon:'경도는 기준 방향(그리드의 0° 화살표)에서 공전 방향으로 잰 각도이고, 기준면은 모항성 행성의 적도면입니다.',
+  k_parent:'공전 중심',k_lon:'경도',k_lat:'위도',k_dist:'거리',k_alt:'고도',k_per:'공전 주기',k_an:'다음 AN',k_dn:'다음 DN',k_ksc:'KSC 경도',vs_ksc:'KSC 대비',later:d=>`${d} 후`,view:'보기',
+  h_orb:'미션 궤도',l_name:'이름',ph_name:'예: 계약 위성 1',l_body:'중심 천체',l_mode:'입력 방식',o_apsis:'Ap / Pe 고도',o_sma:'장반경 / 이심률',l_unit:'거리 단위',o_m:'m (계약창 그대로)',
+  l_ap:'원점(Ap) 고도',l_pe:'근점(Pe) 고도',l_a:'장반경 SMA (중심 기준)',l_e:'이심률 e',l_i:'경사각 i (°)',l_O:'승교점 경도 LAN (°)',l_w:'근점 편각 AoP (°)',
+  b_add:'궤도 추가',b_save:'수정 저장',b_cancel:'편집 취소',
+  e_sma:'장반경은 양수, 이심률은 0 이상 1 미만이어야 합니다.',e_apsis:'원점과 근점 고도를 숫자로 넣어 주세요.',e_center:'근점이 천체 중심보다 안쪽입니다.',e_ang:'각도는 숫자로 넣어 주세요.',e_body:'이 행성계에 없는 천체입니다.',
+  ok_edit:'궤도를 수정했습니다.',ok_add:'궤도를 추가했습니다.',deleted:n=>`'${n}' 삭제됨`,undo:'되돌리기',undone:'되돌렸습니다.',def_name:(b,n)=>`${b} 궤도 ${n}`,ex_name:'예시 궤도 (삭제 가능)',
+  n_orb:'고도는 해수면 기준입니다(계약창의 Apoapsis·Periapsis 값). 쉼표가 들어간 숫자도 그대로 붙여 넣을 수 있습니다.',
+  w_atm:a=>`Pe가 대기권(${a}) 안쪽입니다`,w_soi:b=>`Ap가 ${b} SOI 밖입니다`,w_moon:m=>`${m} SOI와 겹칠 수 있습니다`,w_missing:'현재 행성계에 이 천체가 없어 표시하지 않습니다',
+  per:'주기',sma:'장반경',moving:b=>`${b} 주위 궤도 — 위치는 ${b}를 따라 움직입니다`,eq_any:a=>`적도 궤도: 언제든 방위각 ${a}°로 발사`,
+  next_win:'다음 발사 창',win_note:'(KSC가 궤도면 통과, 실제로는 몇 분 일찍)',az:'방위각',go:'이 시각으로',b_focus:'보기',b_edit:'편집',b_del:'삭제',
+  h_show:'표시',s_grid:'그리드',s_lab:'라벨',
+  sysnote:(p,h,R,rot,lon)=>`${p}: ${h} 반지름 ${R}, 자전 ${rot}초, KSC 경도 ${lon}°.`,kronnote:(d,y,o)=>` Kronometer 하루 ${d}초, 1년 ${y}일, 시계 오프셋 ${o}초.`,ref:' KSC 위치와 발사 창은 참고용입니다.',
+  src:'데이터 출처: ',ref_dir:'0° 기준 방향',
+  f_root:r=>`${gye(r)} 전체`,f_sys:h=>gye(h),f_pick:'천체 선택',help:'드래그: 회전 · 휠/핀치: 확대·축소',cv:'3D 궤도 뷰',
+  d:'일',h:'시간',m:'분',s:'초',y:'년',compass:['북','북동','동','남동','남','남서','서','북서']},
+ en:{title:'KSP Orbit Viewer',sub:s=>`${s} — bodies, mission orbits, launch windows`,lang:'Language',
+  h_time:'In-game time',l_sys:'Planet system',l_Y:'Year',l_D:'Day',l_h:'Hour',l_m:'Min',l_s:'Sec',l_ut:'UT (s)',l_cal:'Calendar',
+  cal_kron:'Kronometer (mod calendar)',cal_kerbin:'Kerbin (6 h/day, 426 d/yr)',cal_earth:'Earth (24 h/day, 365 d/yr)',cal_real:'Real date (RSS, from 1951-01-01)',
+  b_m1d:'−1 day',b_m1h:'−1 h',b_p1h:'+1 h',b_p1d:'+1 day',play:'▶ Play',pause:'⏸ Pause',a_warp:'Time warp',
+  n_time:'Type the Year, Day and time shown at the top left of the KSP screen. If you use Earth time in the game settings, switch the calendar.',
+  moons_of:b=>`${b} system`,orbit_of:b=>`${b} orbit`,n_lon:'Longitude is measured from the reference direction (the 0° arrow on the grid) in the direction of orbit; the reference plane is the home planet’s equator.',
+  k_parent:'Orbits',k_lon:'Longitude',k_lat:'Latitude',k_dist:'Distance',k_alt:'alt.',k_per:'Period',k_an:'Next AN',k_dn:'Next DN',k_ksc:'KSC longitude',vs_ksc:'from KSC',later:d=>`in ${d}`,view:'View',
+  h_orb:'Mission orbits',l_name:'Name',ph_name:'e.g. Contract satellite 1',l_body:'Central body',l_mode:'Input',o_apsis:'Ap / Pe altitude',o_sma:'SMA / eccentricity',l_unit:'Distance unit',o_m:'m (as in contract)',
+  l_ap:'Apoapsis (Ap) altitude',l_pe:'Periapsis (Pe) altitude',l_a:'Semi-major axis (from center)',l_e:'Eccentricity e',l_i:'Inclination i (°)',l_O:'LAN (°)',l_w:'Arg. of periapsis (°)',
+  b_add:'Add orbit',b_save:'Save changes',b_cancel:'Cancel edit',
+  e_sma:'SMA must be positive and eccentricity between 0 and 1.',e_apsis:'Enter Ap and Pe altitudes as numbers.',e_center:'Periapsis is below the body’s center.',e_ang:'Enter angles as numbers.',e_body:'This body is not in the current system.',
+  ok_edit:'Orbit updated.',ok_add:'Orbit added.',deleted:n=>`Deleted '${n}'`,undo:'Undo',undone:'Restored.',def_name:(b,n)=>`${b} orbit ${n}`,ex_name:'Example orbit (deletable)',
+  n_orb:'Altitudes are above sea level (the Apoapsis/Periapsis values in the contract). Numbers with commas can be pasted as is.',
+  w_atm:a=>`Pe is inside the atmosphere (${a})`,w_soi:b=>`Ap is outside the ${b} SOI`,w_moon:m=>`May cross the ${m} SOI`,w_missing:'This body is not in the current system, so the orbit is hidden',
+  per:'period',sma:'SMA',moving:b=>`Orbit around ${b} — moves with ${b}`,eq_any:a=>`Equatorial orbit: launch any time at heading ${a}°`,
+  next_win:'Next launch windows',win_note:'(KSC crosses the orbital plane; launch a few minutes early)',az:'Heading',go:'Go to time',b_focus:'View',b_edit:'Edit',b_del:'Delete',
+  h_show:'Display',s_grid:'Grid',s_lab:'Labels',
+  sysnote:(p,h,R,rot,lon)=>`${p}: ${h} radius ${R}, rotation ${rot} s, KSC longitude ${lon}°.`,kronnote:(d,y,o)=>` Kronometer day ${d} s, year ${y} days, clock offset ${o} s.`,ref:' KSC position and launch windows are approximate.',
+  src:'Data: ',ref_dir:'0° reference',
+  f_root:r=>`${r} system`,f_sys:h=>`${h} system`,f_pick:'Pick a body',help:'Drag: rotate · Wheel/pinch: zoom',cv:'3D orbit view',
+  d:'d',h:'h',m:'m',s:'s',y:'y',compass:['N','NE','E','SE','S','SW','W','NW']}};
+let LANG='ko';
+const tr=(k,...a)=>{const v=I18N[LANG][k]??I18N.ko[k];return typeof v==='function'?v(...a):v??k};
+const LOC=()=>LANG==='ko'?'ko-KR':'en-US';
+
+// ===== planet systems =====
+// Rows: [name, parent, radius m, mu m^3/s^2, a m, e, i deg, LAN deg, AoP deg, M0 rad, epoch s, atmosphere top m, SOI m]
+// Inclinations are relative to the home planet's equator (KSP's inertial frame).
+// JNSQ (github.com/Galileo88/JNSQ @d868c8e) GameData/JNSQ/JNSQ_Bodies/*.cfg with Optional Mods/JNSQ_Rescale/Rescale_1X patches applied
+// (radius & SMA x0.4, rotation per patch, atmosphere tops); Kerbin initialRotation +180 from JNSQ_Configs/OffsetTime.cfg. mu = geeASL*9.80665*R^2.
+const R_JNSQ1=[
+ ["Sun",null,70300000,1.34249010909e+18],
+ ["Moho","Sun",260000,192249566600,5808960000,0.2,7,70,15,0,0,0,10628699],
+ ["Eve","Sun",820000,9.231588044e+12,10852400000,0.01,2.1,15,45,5.7,0,55000,93426896],
+ ["Gilly","Eve",12000,10591182,34768000,0.55,12,80,10,0,0,0,146234],
+ ["Kerbin","Sun",640000,4.01680384e+12,15010259159.4,0.02,0,0,0,0,0,70000,92635191],
+ ["Mun","Kerbin",160000,36402284800,36384000,0.005,0.5,45,165,0,0,0,5543827],
+ ["Minmus","Kerbin",64000,2008401920,58788000,0.03,6,75,315,0.523599,0,0,2811103],
+ ["Duna","Sun",320000,341428326400,22875640000,0.051,0.06,135.5,345,0.9,0,60000,52665794],
+ ["Ike","Duna",84000,4151743344,14672000,0.03,0.2,90,345,3.141593,0,0,2514558],
+ ["Edna","Sun",104000,8485498112,37632000000,0.07,3,30,310,0,0,0,19763497],
+ ["Dak","Edna",8000,5021004.8,1908000,0.01,10,120,90,0,0,0,97594],
+ ["Dres","Sun",144000,24402083328,45074800000,0.145,5,280,90,3.9,0,0,36119367],
+ ["Lindor","Sun",3200000,9.439489024e+13,143828400000,0.03,1.7,80,75,3.3,0,360000,3138048169],
+ ["Krel","Lindor",60000,1059118200,23440000,0.02,1.5,60,180,0,0,0,245446],
+ ["Aden","Lindor",120000,9885103200,42856000,0.01,0.25,120,30,4.712389,0,0,1096541],
+ ["Huygen","Lindor",268000,105652924440,75000000,0.025,0.75,150,60,1.570796,0,150000,4950334],
+ ["Riga","Lindor",300000,158867730000,123752000,0.03,0.5,90,105,3.141593,0,75000,9615837],
+ ["Talos","Lindor",200000,43149260000,230272000,0.04,1,180,285,1.570796,0,0,10623095],
+ ["Eeloo","Sun",240000,84729456000,188468520000,0.26,6.15,50,260,3.54,0,65000,248478118],
+ ["Celes","Eeloo",80000,2510502400,12720000,0.05,10,100,270,0,0,0,3112989],
+ ["Tam","Eeloo",4000,549172.4,25868000,0.025,9.5,105,210,3.141593,0,0,217487],
+ ["Jool","Sun",14000000,1.998987536e+15,189765000000,0.05,1.304,52,30,0.6,0,500000,14040278143],
+ ["Laythe","Jool",440000,1.1011691152e+12,35056000,0.01,0.2,120,120,3.141593,0,70000,1742529],
+ ["Vall","Jool",220000,85435534800,64092000,0.03,0.3,90,270,3.141593,0,0,1145870],
+ ["Tylo","Jool",360000,406701388800,117180000,0.01,0.1,150,285,4.712389,0,75000,3910567],
+ ["Bop","Jool",76000,2832160520,233188000,0.235,15,10,25,4.712389,0,0,1067159],
+ ["Pol","Jool",52000,795515448,295784000,0.17085,4.25,2,15,1.8,0,0,814536],
+ ["Hamek","Sun",180000,31773546000,210851600000,0.1,4,165,175,4.7,0,0,187775418],
+ ["Nara","Sun",1440000,2.033506944e+13,684800000000,0.35,20,90,150,2.5,0,160000,8085326789],
+ ["Amos","Nara",128000,9640329216,22352000,0.01,0.5,180,345,3.141593,0,0,1046297],
+ ["Enon","Nara",280000,115326204000,50392000,0.015,0.2,270,0,3.141593,0,0,6365529],
+ ["Prax","Nara",44000,379713488,300760000,0.4,17,95,100,0,0,0,3861039]];
+// JNSQ (github.com/Galileo88/JNSQ @d868c8e) GameData/JNSQ/JNSQ_Bodies/*.cfg (2.7x). "Jool2" in the cfg is shown in game as Jool.
+const R_JNSQ=[
+ ["Sun",null,175750000,8.3905631818e+18],
+ ["Moho","Sun",650000,1.20155979125e+12,14522400000,0.2,7,70,15,0,0,0,26571747],
+ ["Eve","Sun",2050000,5.7697425275e+13,27131000000,0.01,2.1,15,45,5.7,0,60000,233567241],
+ ["Gilly","Eve",30000,66194887.5,86920000,0.55,12,80,10,0,0,0,365584],
+ ["Kerbin","Sun",1600000,2.5105024e+13,37525647898.4,0.02,0,0,0,0,0,80000,231587978],
+ ["Mun","Kerbin",400000,227514280000,90960000,0.005,0.5,45,165,0,0,0,13859567],
+ ["Minmus","Kerbin",160000,12552512000,146970000,0.03,6,75,315,0.523599,0,0,7027756],
+ ["Duna","Sun",800000,2.13392704e+12,57189100000,0.051,0.06,135.5,345,0.9,0,70000,131664485],
+ ["Ike","Duna",210000,25948395900,36680000,0.03,0.2,90,345,3.141593,0,0,6286396],
+ ["Edna","Sun",260000,53034363200,94080000000,0.07,3,30,310,0,0,0,49408743],
+ ["Dak","Edna",20000,31381280,4770000,0.01,10,120,90,0,0,0,243985],
+ ["Dres","Sun",360000,152513020800,112687000000,0.145,5,280,90,3.9,0,0,90298418],
+ ["Jool","Sun",14000000,1.998987536e+15,189765000000,0.05,1.304,52,30,0.6,0,500000,6745648455],
+ ["Laythe","Jool",1100000,6.88230697e+12,87640000,0.01,0.2,120,120,3.141593,0,75000,9067174],
+ ["Vall","Jool",550000,533972092500,160230000,0.03,0.3,90,270,3.141593,0,0,5962484],
+ ["Tylo","Jool",900000,2.54188368e+12,292950000,0.01,0.1,150,285,4.712389,0,85000,20348469],
+ ["Bop","Jool",190000,17701003250,582970000,0.235,15,10,25,4.712389,0,0,5552919],
+ ["Pol","Jool",130000,4971971550,739460000,0.17085,4.25,2,15,1.8,0,0,4238402],
+ ["Lindor","Sun",8000000,5.89968064e+14,359571000000,0.03,1.7,80,75,3.3,0,420000,7845120422],
+ ["Krel","Lindor",150000,6619488750,58600000,0.02,1.5,60,180,0,0,0,613615],
+ ["Aden","Lindor",300000,61781895000,107140000,0.01,0.25,120,30,4.712389,0,0,2741352],
+ ["Huygen","Lindor",670000,660330777750,187500000,0.025,0.75,150,60,1.570796,0,180000,12375834],
+ ["Riga","Lindor",750000,992923312500,309380000,0.03,0.5,90,105,3.141593,0,90000,24039593],
+ ["Talos","Lindor",500000,269682875000,575680000,0.04,1,180,285,1.570796,0,0,26557738],
+ ["Eeloo","Sun",600000,529559100000,471171300000,0.26,6.15,50,260,3.54,0,75000,621195296],
+ ["Celes","Eeloo",200000,15690640000,31800000,0.05,10,100,270,0,0,0,7782473],
+ ["Tam","Eeloo",10000,3432327.5,64670000,0.025,9.5,105,210,3.141593,0,0,543717],
+ ["Hamek","Sun",450000,198584662500,527129000000,0.1,4,165,175,4.7,0,0,469438545],
+ ["Nara","Sun",3600000,1.27094184e+14,1.712e+12,0.35,20,90,150,2.5,0,170000,20213316972],
+ ["Amos","Nara",320000,60252057600,55880000,0.01,0.5,180,345,3.141593,0,0,2615742],
+ ["Enon","Nara",700000,720788775000,125980000,0.015,0.2,270,0,3.141593,0,0,15913824],
+ ["Prax","Nara",110000,2373209300,751900000,0.4,17,95,100,0,0,0,9652598]];
+// KSP stock values (github.com/alexmoon/ksp src/celestialbodies.coffee: mass, radius, orbit; mu = 6.674e-11*mass). M0 in rad.
+const R_STOCK=[
+ ["Sun",null,261600000,1.1723328158e+18],
+ ["Moho","Sun",250000,168609379858,5263138304,0.2,7,70,15,3.14,0,0,9646663],
+ ["Eve","Sun",700000,8.1717303598e+12,9832684544,0.01,2.1,15,0,3.14,0,0,85109365],
+ ["Gilly","Eve",13000,8289449.7088,31500000,0.55,12,80,10,0.9,0,0,126123],
+ ["Kerbin","Sun",600000,3.53160002482e+12,13599840256,0,0,0,0,3.14,0,70000,84159286],
+ ["Mun","Kerbin",200000,65138397506.4,12000000,0,0,0,0,1.7,0,0,2429559],
+ ["Minmus","Kerbin",60000,1765800045.78,47000000,0,6,78,38,0.9,0,0,2247428],
+ ["Duna","Sun",320000,301363215288,20726155264,0.051,0.06,135.5,0,3.14,0,0,47921949],
+ ["Ike","Duna",130000,18568368762.6,3200000,0.03,0.2,0,0,1.7,0,0,1049599],
+ ["Dres","Sun",138000,21484488302.8,40839348203,0.145,5,280,90,3.14,0,0,32832839],
+ ["Jool","Sun",6000000,2.8252800599e+14,68773560320,0.05,1.304,52,0,0.1,0,0,2455985174],
+ ["Laythe","Jool",500000,1.96200002862e+12,27184000,0,0,0,0,3.14,0,0,3723646],
+ ["Vall","Jool",300000,207481498872,43152000,0,0,0,0,0.9,0,0,2406401],
+ ["Tylo","Jool",600000,2.8252800599e+12,68500000,0,0.025,0,0,3.14,0,0,10856518],
+ ["Bop","Jool",65000,2486834912.64,128500000,0.235,15,10,25,0.9,0,0,1221061],
+ ["Pol","Jool",44000,721702066.64,179890000,0.17085,4.25,2,15,0.9,0,0,1042139],
+ ["Eeloo","Sun",210000,74410815292,90118820000,0.26,6.15,50,260,3.14,0,0,119082941]];
+// Stock + Outer Planets Mod (github.com/Poodmund/Outer-Planets-Mod @ffedf02, GameData/OPM/KopernicusConfigs; Eeloo becomes a Sarnus moon)
+// + Minor Planets Expansion (github.com/ExosLab/Minor-Planets-Expansion @f7d4a0b, Gamedata/MPE/KopConfigs + Patches/PlanetMods/MPE_OPM.cfg).
+// Kopernicus reads meanAnomalyAtEpoch in radians (meanAnomalyAtEpochD in degrees), so large MPE values are kept as radians, as the game does.
+const R_OPMMPE=[
+ ["Sun",null,261600000,1.1723328158e+18],
+ ["Moho","Sun",250000,168609379858,5263138304,0.2,7,70,15,3.14,0,0,9646663],
+ ["Eve","Sun",700000,8.1717303598e+12,9832684544,0.01,2.1,15,0,3.14,0,0,85109365],
+ ["Gilly","Eve",13000,8289449.7088,31500000,0.55,12,80,10,0.9,0,0,126123],
+ ["Kerbin","Sun",600000,3.53160002482e+12,13599840256,0,0,0,0,3.14,0,70000,84159286],
+ ["Mun","Kerbin",200000,65138397506.4,12000000,0,0,0,0,1.7,0,0,2429559],
+ ["Minmus","Kerbin",60000,1765800045.78,47000000,0,6,78,38,0.9,0,0,2247428],
+ ["Duna","Sun",320000,301363215288,20726155264,0.051,0.06,135.5,0,3.14,0,0,47921949],
+ ["Ike","Duna",130000,18568368762.6,3200000,0.03,0.2,0,0,1.7,0,0,1049599],
+ ["Edas","Sun",2000,1015968.94,21809870000,0.2226,10.828,304.32,7,178.82,1,0,326426],
+ ["Vant","Sun",69000,2287783571.85,35331876000,0.08874,7.14043,103.85136,151.19853,20.86384,1,0,11596109],
+ ["Dres","Sun",138000,21484488302.8,40839348203,0.145,5,280,90,3.14,0,0,32832839],
+ ["Zore","Sun",34500,571945892.962,43692100000,0.14,3.095,150.352,228.047,323.379,1,0,8236155],
+ ["LintMikey","Sun",550,444.97674375,51806000000,0.64102,7.0405,122.11,12.78,303.71,1,0,35164],
+ ["Jool","Sun",6000000,2.8252800599e+14,68773560320,0.05,1.304,52,0,0.1,0,0,2455985174],
+ ["Laythe","Jool",500000,1.96200002862e+12,27184000,0,0,0,0,3.14,0,0,3723646],
+ ["Vall","Jool",300000,207481498872,43152000,0,0,0,0,0.9,0,0,2406401],
+ ["Tylo","Jool",600000,2.8252800599e+12,68500000,0,0.025,0,0,3.14,0,0,10856518],
+ ["Bop","Jool",65000,2486834912.64,128500000,0.235,15,10,25,0.9,0,0,1221061],
+ ["Pol","Jool",44000,721702066.64,179890000,0.17085,4.25,2,15,0.9,0,0,1042139],
+ ["Sarnus","Sun",5300000,8.2089701953e+13,125798522368,0.0534,2.02,184,0,2.881147,359.28,580000,2740126689],
+ ["Hale","Sarnus",6000,811990.62,10488231,0,1,55,0,0,0,0,41000],
+ ["Ovok","Sarnus",26000,13258590.8,12169413,0.01,1.5,55,0,1.72,751.7,0,94000],
+ ["Eeloo","Sarnus",210000,74410815292,19105978,0.0034,2.3,55,260,3.14,0,0,1159066],
+ ["Slate","Sarnus",540000,1.97885644488e+12,42592946,0.04,2.3,55,0,1.1,1343.91,0,9598159],
+ ["Tekto","Sarnus",280000,192440992408,97355304,0.028,9.4,55,0,2.1,1275.12,95000,8637005],
+ ["Geito","Sun",1000,2941.995,153396400000,0.96714,102.26,58.42,161.33,218.38,1,0,221642],
+ ["Crokslev","Sun",32500,258956851.562,236693800000,0.03,23.382,300.43,242.9,5.335988,1,0,32498063],
+ ["Urlum","Sun",2177000,1.19445737696e+13,254317012787,0.045214674,0.64,61,0,5.596074,422.54,325000,2562260655],
+ ["Polta","Urlum",220000,90181953400,11727895,0.0015,2.45,40,60,1.5209,878.1399,0,1661115],
+ ["Priax","Urlum",74000,3383176570.2,11727895,0.0015,2.5,40,0,1.5209,878.1399,0,446768],
+ ["Wal","Urlum",370000,496736242450,67553668,0.023,1.9,40,0,2.9615,1078.179,0,18933505],
+ ["Tal","Wal",22000,213588837,3109163,0,1.9,40,0,0,1179.579,0,139967],
+ ["Neidon","Sun",2145000,1.41678815303e+13,409355191706,0.0127567,1.27,259,0,2.271673,99.68,260000,4415723799],
+ ["Thatmo","Neidon",286000,186097580469,32300895,0.00043,161.1,66,0,2.047311,1953406.32967,35000,5709379],
+ ["Nissee","Neidon",30000,397169325,487743514,0.72,29.56,66,0,2.047311,1953406.32967,0,7366477],
+ ["Plock","Sun",189000,51844895008.2,535833706086,0.26,6.15,260,50,0,213,0,612762332],
+ ["Karen","Plock",85050,4681804201.25,2457800,0,0,260,50,0,213,0,939354],
+ ["Havous","Sun",116666,19087336454.4,647500000000,0.19,13.21,122.11,237.56,226.6,6,0,496498037],
+ ["Kal","Havous",3000,75020.8725,406750,0.001,0.02,245,34,12,6,0,20000],
+ ["KiKi","Havous",5320,444082.769536,3526750,0.11,11.45,256,123,85,6,0,49438],
+ ["Mracksis","Sun",71500,6066219621.96,679620000000,0.16126,7.5,122.11,294.834,165.514,6,0,329467844],
+ ["Flake","Mracksis",2000,11767.98,659162,0.05,5,12,213,45,6,0,20000],
+ ["Ervo","Sun",192000,58564999987.2,1.01338e+12,0.4,10.5,35.9,151.7,205,6,44000,1216766430],
+ ["Archae","Ervo",55000,1779906975,1486000,0.03,1.2,130,30,25,6,0,367386],
+ ["Soden","Sun",61000,3649054465,7.2e+12,0.84123,11.929,144.32,311.53,358.04,6,0,2848290399],
+ ["Lon","Soden",5000,490332.5,1462950,0.2,9.8,124,7,123,6,0,41357]];
+// RealSolarSystem (github.com/KSP-RO/RealSolarSystem @a99acff, GameData/RealSolarSystem/RSSKopernicus/*). Elements are in the Earth mean equator
+// frame of B1950 with epoch = -31542641.784 s (RSSKopernicusSettings.cfg); UT 0 = 1951-01-01 00:00 TAI.
+const R_RSS=[
+ ["Sun",null,696342000,1.32712440042e+20],
+ ["Mercury","Sun",2439700,2.203178e+13,57908973645.9,0.205618726632,28.6025210886,10.8654116756,66.9037104415,5.553921,-31542641.784,0,112408991],
+ ["Venus","Sun",6049000,3.24858592e+14,108209548790,0.00681033965084,24.4639763356,7.98160337878,123.712129428,5.432267,-31542641.784,145000,616280854],
+ ["Earth","Sun",6371000,3.98600435436e+14,149598261150,0.0160963616051,23.4460379547,359.996500417,102.97206833,6.231886,-31542641.784,140000,924649202],
+ ["Moon","Earth",1737100,4.90280006616e+12,384308437.771,0.0532814935368,28.362677908,2.29661616113,199.764093016,3.88687,-31542641.784,0,66167159],
+ ["Mars","Sun",3375800,4.28283736207e+13,227949699962,0.0932611027832,24.6927242691,3.35191106309,332.10226553,2.956436,-31542641.784,125000,577254071],
+ ["Phobos","Mars",7250,708754.606689,9378492.20909,0.0153993815558,36.3243341047,46.4821255346,357.775924302,0.125404,-31542641.784,0,47000],
+ ["Deimos","Mars",5456,96155.6964812,23458112.0176,0.000329468079866,38.2773701383,47.518935708,263.896386878,5.646211,-31542641.784,0,45000],
+ ["Vesta","Sun",262700,17288244969.3,353346223803,0.0902068412255,22.769643972,18.1671232653,236.445369159,1.06571,-31542641.784,0,39276806],
+ ["Ceres","Sun",473000,62632500000,413738762313,0.0793634948806,27.1273394923,23.4501727741,129.191026637,1.050033,-31542641.784,0,76962906],
+ ["Jupiter","Sun",69373000,1.26686534922e+17,778188938660,0.048726606547,23.2531330695,3.26207728992,10.756427512,5.281039,-31542641.784,1550000,48196176124],
+ ["Io","Jupiter",1811300,5.95991603341e+12,422018294.524,0.00354585842622,25.4640953866,358.046643168,231.270346098,3.409106,-31542641.784,0,7840345],
+ ["Europa","Jupiter",1550800,3.20273877492e+12,671253637.542,0.00951172711993,25.7036427647,358.936008185,53.1321073754,4.821737,-31542641.784,0,9727541],
+ ["Ganymede","Jupiter",2624100,9.88783445333e+12,1070823468.89,0.00119008641836,25.2707136696,358.012521925,139.299257134,4.06095,-31542641.784,0,24359377],
+ ["Callisto","Jupiter",2409300,7.1792893614e+12,1883812366.57,0.0079733197969,25.4408001982,358.502256337,320.735968349,0.276044,-31542641.784,0,37703185],
+ ["Saturn","Sun",57216000,3.79312074987e+16,1.42483875861e+12,0.0534716650675,22.5699228113,5.97084534383,85.0466120283,1.177554,-31542641.784,2000000,54475312963],
+ ["Mimas","Saturn",198200,2503524000,186009285.922,0.0177627522315,1.572,139.760472249,222.21727894,2.191976,-31542641.784,0,396000],
+ ["Enceladus","Saturn",252100,7211454165.83,238413699.484,0.00622789799996,0.009,128.42441616,115.561588606,6.049837,-31542641.784,0,488587],
+ ["Tethys","Saturn",531100,41211077826.4,294973462.38,0.00106486886808,1.091,119.251838833,215.919689252,6.105565,-31542641.784,0,1213919],
+ ["Dione","Saturn",561400,73116366487.3,377650651.502,0.0016792309055,0.028,128.560607113,123.671715605,2.930884,-31542641.784,0,1954778],
+ ["Rhea","Saturn",763800,153942464354,527212645.707,0.00116826951576,0.331,130.367057482,172.736708989,0.235425,-31542641.784,0,3675619],
+ ["Titan","Saturn",2573300,8.97813837654e+12,1221966238.51,0.0289193656156,6.46049267978,126.49452337,182.088676502,1.31181,-31542641.784,600000,43324649],
+ ["Iapetus","Saturn",734500,120512088703,3560162593.02,0.0288028628197,7.489,50.2939288024,314.381908137,2.435927,-31542641.784,0,22505228],
+ ["Uranus","Sun",24702000,5.79395132228e+15,2.86683285316e+12,0.0462065315872,23.6725699334,1.84608966922,169.687679052,5.006071,-31542641.784,1400000,51692514225],
+ ["Miranda","Uranus",235700,4319516899.23,129880047.634,0.00118741261963,78.588754684,169.064212055,326.757525654,4.415694,-31542641.784,0,459755],
+ ["Ariel","Uranus",578900,83463444317.7,190944364.478,0.00190951361476,74.8989043025,166.567108471,169.996640499,0.810944,-31542641.784,0,2209609],
+ ["Umbriel","Uranus",584700,85093380944.9,265992360.128,0.00383344545807,74.9939984109,166.560107519,207.725922216,1.99535,-31542641.784,0,3101970],
+ ["Titania","Uranus",788900,226943700374,436292682.968,0.002486916,75.045766393,166.655521491,165.745542403,3.711535,-31542641.784,0,7532779],
+ ["Oberon","Uranus",761400,205323430254,583435328.341,0.00110558297331,74.9349049753,166.68873289,274.459957054,4.651563,-31542641.784,0,9677834],
+ ["Neptune","Sun",24085000,6.83509950244e+15,4.49745583281e+12,0.00809039768836,22.3073594296,3.5126107118,29.8148540299,2.829171,-31542641.784,1250000,86636358530],
+ ["Triton","Neptune",1353400,1.42759814073e+12,354767243.541,0.000168801435976,156.834,197.195323979,220.45232869,6.259731,-31542641.784,110000,11964319],
+ ["Pluto","Sun",1187000,869613817761,5.84567062408e+12,0.246277248843,23.6123640575,44.3609983699,184.494535216,5.238252,-31542641.784,110000,3114585521],
+ ["Charon","Pluto",603500,105879988860,19596193.8354,5.08222565945e-05,0.001,222.405373557,188.473864685,0.539305,-31542641.784,0,8440472]];
 const PRESETS={
- jnsq1:{label:'JNSQ 1x (스톡 스케일)',...jnsq(0.4)},
- jnsq:{label:'JNSQ 기본 (2.7x)',...jnsq(1)},
- stock:{label:'스톡',K:{key:'Kerbin',R:6e5,mu:3.5316e12,soi:84159286,rot:21549.425,atm:7e4,initRot:90},
-  moons:[{key:'Mun',a:12e6,e:0,i:0,O:0,w:0,M0:1.7,R:2e5,mu:6.5138398e10,soi:2429559.1},
-   {key:'Minmus',a:47e6,e:0,i:6,O:78,w:38,M0:0.9,R:6e4,mu:1.7658e9,soi:2247428.4}],
-  ksc:{lat:-0.0972,lon:-74.5575},kron:null}};
-let KER,MOONS,BODY,KSC;
-function usePreset(k){const p=PRESETS[k];KER=p.K;MOONS=p.moons;BODY={Kerbin:KER,Mun:MOONS[0],Minmus:MOONS[1]};KSC=p.ksc;
- CAL.kron=p.kron?{day:p.kron.day,year:p.kron.year,off:p.kron.off}:CAL.kerbin}
+ jnsq1:{name:{ko:'JNSQ 1x (스톡 스케일)',en:'JNSQ 1x (stock scale)'},rows:R_JNSQ1,root:'Kerbol',home:'Kerbin',ksc:{lat:0,lon:-91.8},kronOff:10800,src:'JNSQ (Galileo88/JNSQ) + Optional Mods/JNSQ_Rescale/Rescale_1X'},
+ jnsq:{name:{ko:'JNSQ 기본 (2.7x)',en:'JNSQ default (2.7x)'},rows:R_JNSQ,root:'Kerbol',home:'Kerbin',ksc:{lat:0,lon:-91.8},kronOff:21600,src:'JNSQ (Galileo88/JNSQ) GameData/JNSQ/JNSQ_Bodies'},
+ stock:{name:{ko:'스톡',en:'Stock'},rows:R_STOCK,root:'Kerbol',home:'Kerbin',ksc:{lat:-0.0972,lon:-74.5575},src:'KSP stock (alexmoon/ksp celestialbodies)'},
+ opmmpe:{name:{ko:'스톡 + OPM + MPE',en:'Stock + OPM + MPE'},rows:R_OPMMPE,root:'Kerbol',home:'Kerbin',ksc:{lat:-0.0972,lon:-74.5575},src:'Outer Planets Mod (Poodmund/Outer-Planets-Mod) + Minor Planets Expansion (ExosLab/Minor-Planets-Expansion, MPE_OPM.cfg)'},
+ rss:{name:{ko:'RSS (실제 태양계)',en:'RSS (Real Solar System)'},rows:R_RSS,root:{ko:'태양',en:'Sun'},home:'Earth',ksc:{lat:28.608389,lon:-80.604333},real:true,src:'RealSolarSystem (KSP-RO/RealSolarSystem)'}};
+const HOMEROT={jnsq1:{rot:21600,initRot:180},jnsq:{rot:43200,initRot:180},stock:{rot:21549.425,initRot:90},opmmpe:{rot:21549.425,initRot:90},rss:{rot:86164.098903691,initRot:100.1833}};
+const SYS_ORDER=['jnsq1','jnsq','stock','opmmpe','rss'];
 const COLORS=['#e0435c','#d99a00','#0a9e78','#3b6cf0','#e06a2b','#9b59d0'];
-const CAL={kerbin:{day:21600,year:426*21600,off:0},earth:{day:86400,year:365*86400,off:0},kron:null};
+const CAL={kerbin:{day:21600,year:426*21600,off:0},earth:{day:86400,year:365*86400,off:0},real:{day:86400,year:365.25*86400,off:0,real:true},kron:null};
+const REAL0=Date.UTC(1951,0,1);
 
 const add=(a,b)=>[a[0]+b[0],a[1]+b[1],a[2]+b[2]], sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],
  mul=(a,s)=>[a[0]*s,a[1]*s,a[2]*s], dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],
@@ -191,22 +432,44 @@ const add=(a,b)=>[a[0]+b[0],a[1]+b[1],a[2]+b[2]], sub=(a,b)=>[a[0]-b[0],a[1]-b[1
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const mod=(a,n)=>((a%n)+n)%n;
 
-// ---- orbital mechanics ----
+// ===== orbital mechanics =====
 function basis(el){
  const i=el.i*D2R,O=el.O*D2R,w=el.w*D2R,ci=Math.cos(i),si=Math.sin(i),cO=Math.cos(O),sO=Math.sin(O),cw=Math.cos(w),sw=Math.sin(w);
  return {P:[cO*cw-sO*sw*ci,sO*cw+cO*sw*ci,sw*si],Q:[-cO*sw-sO*cw*ci,-sO*sw+cO*cw*ci,cw*si],W:[sO*si,-cO*si,ci]};
 }
 function perif(el,nu,B){const r=el.a*(1-el.e*el.e)/(1+el.e*Math.cos(nu));return add(mul(B.P,r*Math.cos(nu)),mul(B.Q,r*Math.sin(nu)))}
+// point at eccentric anomaly E (even spacing along very eccentric orbits)
+function perE(el,E,B){const b=el.a*Math.sqrt(1-el.e*el.e);return add(mul(B.P,el.a*(Math.cos(E)-el.e)),mul(B.Q,b*Math.sin(E)))}
 function m2nu(M,e){
  if(e<1e-9)return M;
- let E=e>0.8?Math.PI:M;for(let k=0;k<50;k++){const d=(E-e*Math.sin(E)-M)/(1-e*Math.cos(E));E-=d;if(Math.abs(d)<1e-12)break}
+ M=mod(M,TAU);let E=e>0.8?Math.PI:M;for(let k=0;k<60;k++){const d=(E-e*Math.sin(E)-M)/(1-e*Math.cos(E));E-=d;if(Math.abs(d)<1e-12)break}
  return 2*Math.atan2(Math.sqrt(1+e)*Math.sin(E/2),Math.sqrt(1-e)*Math.cos(E/2));
 }
-const moonN=m=>Math.sqrt(KER.mu/m.a**3);
-function moonState(m,t){const B=basis(m),M=m.M0+moonN(m)*t,nu=m2nu(M,m.e);return {M,nu,pos:perif(m,nu,B)}}
 function nu2M(nu,e){const E=2*Math.atan2(Math.sqrt(1-e)*Math.sin(nu/2),Math.sqrt(1+e)*Math.cos(nu/2));return E-e*Math.sin(E)}
-function bodyPos(k,t){return k==='Kerbin'||k==='sys'?[0,0,0]:moonState(BODY[k],t).pos}
-const rotDeg=t=>KER.initRot+360*t/KER.rot;
+
+let BODY={},ORDER=[],ROOT,HOME,KSC,PRE;
+function usePreset(k){
+ PRE=PRESETS[k];BODY={};ORDER=[];
+ for(const r of PRE.rows){
+  const [key,parent,R,mu,a,e,i,O,w,M0,ep,atm,soi]=r,b={key,parent,R,mu,kids:[],atm:atm||0};
+  if(parent){Object.assign(b,{a,e,i,O,w,M0,ep,soi});b.n=Math.sqrt(BODY[parent].mu/a**3);b.B=basis(b);BODY[parent].kids.push(b);b.depth=BODY[parent].depth+1}
+  else{b.depth=0;b.soi=Infinity}
+  BODY[key]=b;ORDER.push(b);
+ }
+ ROOT=ORDER[0];HOME=BODY[PRE.home];Object.assign(HOME,HOMEROT[k]);KSC=PRE.ksc;
+ if(PRE.kronOff!==undefined){const T=TAU/HOME.n;CAL.kron={day:1/(1/HOME.rot-1/T),year:T,off:PRE.kronOff}}else CAL.kron=null;
+ posT=NaN;
+}
+const dispName=k=>k==='Sun'?(PRE.root[LANG]||PRE.root):k;
+function relState(b,t){const M=b.M0+b.n*(t-b.ep),nu=m2nu(M,b.e);return {M,nu,pos:perif(b,nu,b.B)}}
+let posT=NaN;const posC=new Map();
+function bodyPos(k,t){
+ if(k==='sys')k=HOME.key;
+ if(t!==posT){posC.clear();posT=t}
+ let p=posC.get(k);if(p)return p;
+ const b=BODY[k];p=b.parent?add(bodyPos(b.parent,t),relState(b,t).pos):[0,0,0];posC.set(k,p);return p;
+}
+const rotDeg=t=>HOME.initRot+360*t/HOME.rot;
 // KSP's body frame puts longitude 0 at rotationAngle + 90° (PlanetaryFrame node); checked against JNSQ's 00:00 = KSC midnight
 function kscPos(t,R){const a=(rotDeg(t)+90+KSC.lon)*D2R,l=KSC.lat*D2R;return [R*Math.cos(l)*Math.cos(a),R*Math.cos(l)*Math.sin(a),R*Math.sin(l)]}
 function elOf(o){const B=BODY[o.body],rp=B.R+o.pe,ra=B.R+o.ap;return {a:(rp+ra)/2,e:(ra-rp)/(ra+rp),i:o.i,O:o.O,w:o.w,rp,ra}}
@@ -214,47 +477,56 @@ function elOf(o){const B=BODY[o.body],rp=B.R+o.pe,ra=B.R+o.ap;return {a:(rp+ra)/
 function launchWins(o,t0,count){
  const el=elOf(o),W=basis(el).W;
  if(Math.abs(W[2])>0.99997)return null;
- const f=t=>dot(kscPos(t,1),W),res=[],step=120,tEnd=t0+KER.rot*2.05;
+ const f=t=>dot(kscPos(t,1),W),res=[],step=Math.min(120,HOME.rot/200),tEnd=t0+HOME.rot*2.05;
  let ta=t0,fa=f(ta);
  while(ta<tEnd&&res.length<count){
   const tb=ta+step,fb=f(tb);
   if(fa*fb<0){
    let lo=ta,hi=tb,flo=fa;
    for(let k=0;k<40;k++){const mid=(lo+hi)/2,fm=f(mid);if(flo*fm<=0)hi=mid;else{lo=mid;flo=fm}}
-   const tr=(lo+hi)/2,r=norm(kscPos(tr,1)),v=norm(cross(W,r)),e=norm(cross([0,0,1],r)),n=cross(r,e);
-   res.push({t:tr,az:mod(Math.atan2(dot(v,e),dot(v,n))/D2R,360)});
+   const tr_=(lo+hi)/2,r=norm(kscPos(tr_,1)),v=norm(cross(W,r)),e=norm(cross([0,0,1],r)),n=cross(r,e);
+   res.push({t:tr_,az:mod(Math.atan2(dot(v,e),dot(v,n))/D2R,360)});
   }
   ta=tb;fa=fb;
  }
  return res;
 }
 
-// ---- formatting ----
-const S={t:0,cal:'kron',sys:'jnsq1',orbits:[],warp:1000,play:false,focus:'sys',show:{grid:true,soi:true,lab:true,ksc:true},nid:1};
+// ===== formatting =====
+const S={t:0,cal:'kron',sys:'jnsq1',orbits:[],warp:1000,play:false,focus:'sys',show:{grid:true,soi:true,lab:true,ksc:true},nid:1,lang:null};
 const cal=()=>CAL[S.cal]||CAL.kerbin;
 const pad=n=>String(n).padStart(2,'0');
 const sfloor=x=>{const c=Math.ceil(x);return c-x<1e-4?c:Math.floor(x)};
 // Kronometer GetDate: year boundary may fall mid-day; time of day follows the day length
-function split(t){const c=cal(),T=Math.max(0,t)+c.off,Y=Math.floor(T/c.year),D=sfloor(T/c.day)-sfloor(Y*c.year/c.day);
+function split(t){const c=cal();
+ if(c.real){const d=new Date(REAL0+Math.floor(Math.max(0,t)+1e-6)*1000),Y=d.getUTCFullYear(),D=Math.floor((d-Date.UTC(Y,0,1))/864e5);return {Y,D:D+1,h:d.getUTCHours(),m:d.getUTCMinutes(),s:d.getUTCSeconds(),mo:d.getUTCMonth()+1,dm:d.getUTCDate()}}
+ const T=Math.max(0,t)+c.off,Y=Math.floor(T/c.year),D=sfloor(T/c.day)-sfloor(Y*c.year/c.day);
  let s=Math.floor(mod(T,c.day)+1e-6);const h=Math.floor(s/3600);s-=h*3600;const m=Math.floor(s/60);return {Y:Y+1,D:D+1,h,m,s:s-m*60}}
-function joinDate(Y,D,h,m,s){const c=cal();return (sfloor((Y-1)*c.year/c.day)+D-1)*c.day+h*3600+m*60+s-c.off}
-function fmtDate(t){const d=split(t);return `Y${d.Y} D${d.D} ${pad(d.h)}:${pad(d.m)}:${pad(d.s)}`}
-function fmtDur(dt){const c=cal();let s=Math.round(Math.max(0,dt));const d=Math.floor(s/c.day);s-=d*c.day;const h=Math.floor(s/3600);s-=h*3600;const m=Math.floor(s/60);
- return (d?d+'일 ':'')+(d||h?h+'시간 ':'')+m+'분'+(d||h?'':' '+(s-m*60)+'초')}
-const km=m=>(m/1000).toLocaleString('ko-KR',{maximumFractionDigits:m<1e7?1:0})+' km';
+function joinDate(Y,D,h,m,s){const c=cal();
+ if(c.real)return (Date.UTC(Y,0,1)-REAL0)/1000+(D-1)*86400+h*3600+m*60+s;
+ return (sfloor((Y-1)*c.year/c.day)+D-1)*c.day+h*3600+m*60+s-c.off}
+function fmtDate(t){const d=split(t);if(cal().real)return `${d.Y}-${pad(d.mo)}-${pad(d.dm)} ${pad(d.h)}:${pad(d.m)}:${pad(d.s)}`;return `Y${d.Y} D${d.D} ${pad(d.h)}:${pad(d.m)}:${pad(d.s)}`}
+function fmtDur(dt){const c=cal();let s=Math.round(Math.max(0,dt));
+ const yd=Math.round(c.year/c.day);let d=Math.floor(s/c.day);s-=d*c.day;const y=d>=yd*2?Math.floor(d/yd):0;d-=y*yd;const h=Math.floor(s/3600);s-=h*3600;const m=Math.floor(s/60);
+ const u=k=>tr(k)+' ';
+ if(y)return `${y}${u('y')}${d}${tr('d')}`;
+ return (d?d+u('d'):'')+(d||h?h+u('h'):'')+m+tr('m')+(d||h?'':' '+(s-m*60)+tr('s'))}
+const km=m=>(m/1000).toLocaleString(LOC(),{maximumFractionDigits:m<1e7?1:0})+' km';
+const dist=m=>Math.abs(m)>=1e10?(m/1e9).toLocaleString(LOC(),{maximumFractionDigits:2})+' Gm':km(m);
 const deg=x=>x.toFixed(1)+'°';
-function compass(a){return ['북','북동','동','남동','남','남서','서','북서'][Math.round(a/45)%8]}
+const compass=a=>tr('compass')[Math.round(a/45)%8];
 
-// ---- storage ----
+// ===== storage =====
 const KEY='kspOrbitViewer.v1';
-try{const d=JSON.parse(localStorage.getItem(KEY)||'null');if(d){Object.assign(S,{t:+d.t||0,sys:PRESETS[d.sys]?d.sys:'jnsq1',cal:d.sys&&['kerbin','earth','kron'].includes(d.cal)?d.cal:'kron',orbits:Array.isArray(d.orbits)?d.orbits:[],warp:+d.warp||1000,nid:+d.nid||1});if(d.show)Object.assign(S.show,d.show)}}catch(e){}
-if(!S.orbits.length&&!localStorage_has()){S.orbits.push({id:S.nid++,name:'예시 궤도 (삭제 가능)',body:'Kerbin',ap:1200000,pe:400000,i:35,O:120,w:60,color:COLORS[0],on:true})}
+const hasStore=(()=>{try{return localStorage.getItem(KEY)!==null}catch(e){return false}})();
+try{const d=JSON.parse(localStorage.getItem(KEY)||'null');if(d){Object.assign(S,{t:+d.t||0,sys:PRESETS[d.sys]?d.sys:'jnsq1',cal:d.sys&&['kerbin','earth','kron','real'].includes(d.cal)?d.cal:'kron',orbits:Array.isArray(d.orbits)?d.orbits:[],warp:+d.warp||1000,nid:+d.nid||1,lang:I18N[d.lang]?d.lang:null});if(d.show)Object.assign(S.show,d.show)}}catch(e){}
+LANG=S.lang||((navigator.language||'').toLowerCase().startsWith('ko')?'ko':'en');
+if(!S.orbits.length&&!hasStore)S.orbits.push({id:S.nid++,name:tr('ex_name'),body:'Kerbin',ap:1200000,pe:400000,i:35,O:120,w:60,color:COLORS[0],on:true});
 usePreset(S.sys);
-function localStorage_has(){try{return localStorage.getItem(KEY)!==null}catch(e){return false}}
 let saveT=0;
-function save(){clearTimeout(saveT);saveT=setTimeout(()=>{try{localStorage.setItem(KEY,JSON.stringify({t:S.t,sys:S.sys,cal:S.cal,orbits:S.orbits,warp:S.warp,show:S.show,nid:S.nid}))}catch(e){}},300)}
+function save(){clearTimeout(saveT);saveT=setTimeout(()=>{try{localStorage.setItem(KEY,JSON.stringify({t:S.t,sys:S.sys,cal:S.cal,orbits:S.orbits,warp:S.warp,show:S.show,nid:S.nid,lang:S.lang}))}catch(e){}},300)}
 
-// ---- DOM ----
+// ===== DOM =====
 const $=id=>document.getElementById(id);
 const cv=$('cv'),ctx=cv.getContext('2d');
 let dirty=true;
@@ -271,78 +543,105 @@ function readInputs(){const v=k=>parseFloat(tin[k].value)||0;
 $('dateRow').addEventListener('focusout',e=>{if(!$('dateRow').contains(e.relatedTarget))setTimeout(()=>syncInputs(),0)});
 for(const k in tin)tin[k].addEventListener('change',readInputs);
 $('tUT').addEventListener('change',()=>{const v=parseFloat($('tUT').value.replace(/[,\s_]/g,''));if(isFinite(v))setT(v);else syncInputs()});
-$('cal').value=S.cal;$('sys').value=S.sys;
-function sysNote(){const p=PRESETS[S.sys],c=p.kron;
- $('kscNote').textContent=`${p.label}: Kerbin 반지름 ${km(KER.R)}, 자전 ${KER.rot.toLocaleString('ko-KR')}초, KSC 경도 ${KSC.lon}°.`+(c?` Kronometer 하루 ${c.day.toFixed(1)}초, 1년 ${(c.year/c.day).toFixed(2)}일, 시계 오프셋 ${c.off}초.`:'')+' KSC 위치와 발사 창은 참고용입니다.';
- $('cal').querySelector('[value=kron]').disabled=!c}
-$('sys').addEventListener('change',()=>{S.sys=$('sys').value;usePreset(S.sys);if(!PRESETS[S.sys].kron&&S.cal==='kron')S.cal='kerbin';else if(PRESETS[S.sys].kron)S.cal='kron';$('cal').value=S.cal;sysNote();setFocus('sys');syncInputs();renderList();updateDyn(true);save()});
+
+function bodyOptions(sel,val){sel.innerHTML=ORDER.map(b=>`<option value="${esc(b.key)}">${'  '.repeat(b.depth)}${esc(dispName(b.key))}</option>`).join('');if(val&&BODY[val])sel.value=val}
+function sysNote(){const c=CAL.kron;
+ $('kscNote').textContent=tr('sysnote',PRE.name[LANG],HOME.key,km(HOME.R),HOME.rot.toLocaleString(LOC()),KSC.lon)+(c?tr('kronnote',c.day.toFixed(1),(c.year/c.day).toFixed(2),c.off):'')+tr('ref');
+ $('srcNote').textContent=tr('src')+PRE.src;
+ $('cal').querySelector('[value=kron]').disabled=!CAL.kron;$('cal').querySelector('[value=real]').disabled=!PRE.real;
+ $('hsub').textContent=tr('sub',PRE.name[LANG]);
+}
+function defaultCal(){if(CAL.kron)return 'kron';if(PRE.real)return 'real';return 'kerbin'}
+$('sys').addEventListener('change',()=>{S.sys=$('sys').value;usePreset(S.sys);
+ if((S.cal==='kron'&&!CAL.kron)||(S.cal==='real'&&!PRE.real)||CAL.kron||PRE.real)S.cal=defaultCal();
+ $('cal').value=S.cal;bodyOptions(fm.body,HOME.key);sysNote();buildFbar();setFocus('sys');syncInputs();renderList();updateDyn(true);save()});
 $('cal').addEventListener('change',()=>{S.cal=$('cal').value;syncInputs();renderList();updateDyn(true);save()});
 document.querySelectorAll('[data-step]').forEach(b=>b.addEventListener('click',()=>{
  const s=b.dataset.step,n=parseFloat(s),u=s.slice(-1);setT(S.t+n*(u==='d'?cal().day:3600))}));
 $('warp').value=String(S.warp);
 $('warp').addEventListener('change',()=>{S.warp=+$('warp').value;save()});
-$('play').addEventListener('click',()=>{S.play=!S.play;$('play').textContent=S.play?'⏸ 정지':'▶ 재생';if(!S.play){syncInputs();updateDyn(true);save()}});
+const playTxt=()=>{$('play').textContent=tr(S.play?'pause':'play')};
+$('play').addEventListener('click',()=>{S.play=!S.play;playTxt();if(!S.play){syncInputs();updateDyn(true);save()}});
 
 for(const [id,k] of [['sGrid','grid'],['sSoi','soi'],['sLab','lab'],['sKsc','ksc']]){$(id).checked=S.show[k];$(id).addEventListener('change',()=>{S.show[k]=$(id).checked;dirty=true;save()})}
 
-// focus
+// ----- focus -----
 const cam={yaw:-1.1,pitch:0.55,dist:1.3e8};
-const fdist=f=>f==='sys'?MOONS[1].a*2.8:f==='Kerbin'?KER.R*8:BODY[f].soi*2.6;
-function setFocus(f,dist){S.focus=f;cam.dist=dist||fdist(f);document.querySelectorAll('#fbar button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.f===f)));dirty=true}
+function extent(b){const ks=b.kids.filter(k=>k.e<0.5);if(!ks.length)return 0;return Math.max(...ks.map(k=>k.a*(1+k.e)))}
+const fkey=f=>f==='sys'?HOME.key:f;
+function fdist(f){
+ if(f==='sys'){const x=extent(HOME);return x?x*2.8:HOME.soi*2.6}
+ const b=BODY[f];
+ if(b===HOME)return HOME.R*8;
+ if(b===ROOT)return extent(b)*2.4;
+ const x=extent(b);return Math.max(b.R*6,x?x*2.6:Math.min(b.soi,b.a*0.2)*2.6);
+}
+function buildFbar(){
+ $('fbar').innerHTML=`<button data-f="${esc(ROOT.key)}">${esc(tr('f_root',dispName(ROOT.key)))}</button><button data-f="sys">${esc(tr('f_sys',HOME.key))}</button><button data-f="${esc(HOME.key)}">${esc(HOME.key)}</button><select id="fsel" aria-label="${esc(tr('f_pick'))}"></select>`;
+ bodyOptions($('fsel'));$('fsel').addEventListener('change',e=>setFocus(e.target.value));markFocus();
+}
+function markFocus(){document.querySelectorAll('#fbar button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.f===S.focus)));const fs=$('fsel');if(fs)fs.value=fkey(S.focus)}
+function setFocus(f,d){if(f!=='sys'&&!BODY[f])f='sys';S.focus=f;cam.dist=d||fdist(f);markFocus();updateDyn(false);dirty=true}
 $('fbar').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setFocus(b.dataset.f)});
 
-// orbit form
+// ----- orbit form -----
 const fm={name:$('oName'),body:$('oBody'),mode:$('oMode'),unit:$('oUnit'),A:$('oA'),B:$('oB'),I:$('oI'),O:$('oO'),W:$('oW')};
 let editId=null,undo=null;
 const num=s=>{const v=parseFloat(String(s).replace(/[,\s_]/g,''));return isFinite(v)?v:NaN};
-function modeLabels(){const sma=fm.mode.value==='sma';$('lA').textContent=sma?'장반경 SMA (중심 기준)':'원점(Ap) 고도';$('lB').textContent=sma?'이심률 e':'근점(Pe) 고도'}
-fm.mode.addEventListener('change',modeLabels);modeLabels();
-function status(html){$('status').innerHTML=html}
+function modeLabels(){const sma=fm.mode.value==='sma';$('lA').textContent=tr(sma?'l_a':'l_ap');$('lB').textContent=tr(sma?'l_e':'l_pe')}
+fm.mode.addEventListener('change',modeLabels);
+const status=html=>{$('status').innerHTML=html};
 $('oform').addEventListener('submit',e=>{
  e.preventDefault();
  const u=fm.unit.value==='km'?1000:1,B=BODY[fm.body.value];
+ if(!B){status(tr('e_body'));return}
  let a=num(fm.A.value),b=num(fm.B.value),ap,pe;
  if(fm.mode.value==='sma'){
-  if(!(a>0)||!(b>=0&&b<1)){status('장반경은 양수, 이심률은 0 이상 1 미만이어야 합니다.');return}
+  if(!(a>0)||!(b>=0&&b<1)){status(tr('e_sma'));return}
   a*=u;ap=a*(1+b)-B.R;pe=a*(1-b)-B.R;
  }else{
-  if(isNaN(a)||isNaN(b)){status('원점과 근점 고도를 숫자로 넣어 주세요.');return}
+  if(isNaN(a)||isNaN(b)){status(tr('e_apsis'));return}
   ap=Math.max(a,b)*u;pe=Math.min(a,b)*u;
  }
- if(pe+B.R<=0){status('근점이 천체 중심보다 안쪽입니다.');return}
+ if(pe+B.R<=0){status(tr('e_center'));return}
  const i=num(fm.I.value||0),O=num(fm.O.value||0),w=num(fm.W.value||0);
- if([i,O,w].some(isNaN)){status('각도는 숫자로 넣어 주세요.');return}
- const o={name:fm.name.value.trim()||`${fm.body.value} 궤도 ${S.nid}`,body:fm.body.value,ap,pe,i:Math.min(180,Math.max(0,i)),O:mod(O,360),w:mod(w,360),on:true};
- if(editId!==null){const x=S.orbits.find(q=>q.id===editId);if(x)Object.assign(x,o);status('궤도를 수정했습니다.');endEdit()}
- else{o.id=S.nid++;o.color=COLORS[S.orbits.length%COLORS.length];S.orbits.push(o);status('궤도를 추가했습니다.');fm.name.value='';fm.A.value='';fm.B.value=''}
+ if([i,O,w].some(isNaN)){status(tr('e_ang'));return}
+ const o={name:fm.name.value.trim()||tr('def_name',fm.body.value,S.nid),body:fm.body.value,ap,pe,i:Math.min(180,Math.max(0,i)),O:mod(O,360),w:mod(w,360),on:true};
+ if(editId!==null){const x=S.orbits.find(q=>q.id===editId);if(x)Object.assign(x,o);status(tr('ok_edit'));endEdit()}
+ else{o.id=S.nid++;o.color=COLORS[S.orbits.length%COLORS.length];S.orbits.push(o);status(tr('ok_add'));fm.name.value='';fm.A.value='';fm.B.value=''}
  renderList();dirty=true;save();
 });
-function endEdit(){editId=null;$('oAdd').textContent='궤도 추가';$('oCancel').hidden=true;fm.name.value='';fm.A.value='';fm.B.value='';fm.I.value='';fm.O.value='';fm.W.value=''}
+function endEdit(){editId=null;$('oAdd').textContent=tr('b_add');$('oCancel').hidden=true;fm.name.value='';fm.A.value='';fm.B.value='';fm.I.value='';fm.O.value='';fm.W.value=''}
 $('oCancel').addEventListener('click',()=>{endEdit();status('')});
 
 function renderList(){
  $('orbList').innerHTML=S.orbits.map(o=>{
-  const el=elOf(o),B=BODY[o.body],T=TAU*Math.sqrt(el.a**3/B.mu),w=[];
-  if(o.body==='Kerbin'&&o.pe<KER.atm)w.push('Pe가 대기권(70 km) 안쪽입니다');
-  if(el.ra>B.soi)w.push('Ap가 '+o.body+' SOI 밖입니다');
-  if(o.body==='Kerbin'&&el.ra>MOONS[0].a-MOONS[0].soi&&el.rp<MOONS[0].a+MOONS[0].soi)w.push('Mun SOI와 겹칠 수 있습니다');
-  return `<div class="orb" style="--c:${o.color}" data-id="${o.id}">
-<div class="oh"><label><input type="checkbox" data-act="vis" ${o.on?'checked':''}>${esc(o.name)}</label><span class="tag">${o.body}</span></div>
+  const B=BODY[o.body],w=[];let info='';
+  if(!B){w.push(tr('w_missing'))}
+  else{
+   const el=elOf(o),T=TAU*Math.sqrt(el.a**3/B.mu);
+   if(B.atm&&o.pe<B.atm)w.push(tr('w_atm',km(B.atm)));
+   if(B.parent&&el.ra>B.soi)w.push(tr('w_soi',dispName(o.body)));
+   for(const m of B.kids)if(el.ra>m.a*(1-m.e)-m.soi&&el.rp<m.a*(1+m.e)+m.soi)w.push(tr('w_moon',m.key));
+   info=`<div class="os">${tr('sma')} ${dist(el.a)} · e ${el.e.toFixed(4)} · ${tr('per')} ${fmtDur(T)}</div>`;
+  }
+  return `<div class="orb${B?'':' off'}" style="--c:${o.color}" data-id="${o.id}">
+<div class="oh"><label><input type="checkbox" data-act="vis" ${o.on?'checked':''}>${esc(o.name)}</label><span class="tag">${esc(dispName(o.body))}</span></div>
 <div class="os">Ap ${km(o.ap)} · Pe ${km(o.pe)}</div>
 <div class="os">i ${o.i}° · LAN ${o.O}° · AoP ${o.w}°</div>
-<div class="os">장반경 ${km(el.a)} · e ${el.e.toFixed(4)} · 주기 ${fmtDur(T)}</div>
-${w.map(x=>`<div class="wr">${x}</div>`).join('')}
+${info}${w.map(x=>`<div class="wr">${esc(x)}</div>`).join('')}
 <div class="lw" id="lw${o.id}"></div>
-<div class="oa"><button data-act="focus">보기</button><button data-act="edit">편집</button><button data-act="del">삭제</button></div></div>`}).join('');
+<div class="oa">${B?`<button data-act="focus">${tr('b_focus')}</button>`:''}<button data-act="edit">${tr('b_edit')}</button><button data-act="del">${tr('b_del')}</button></div></div>`}).join('');
  updateWins();
 }
 function updateWins(){
  for(const o of S.orbits){
   const box=$('lw'+o.id);if(!box)continue;
-  if(o.body!=='Kerbin'){box.innerHTML=`<span class="os">${o.body} 주위 궤도 — 위치는 ${o.body}를 따라 움직입니다</span>`;continue}
+  if(!BODY[o.body]){box.innerHTML='';continue}
+  if(o.body!==HOME.key){box.innerHTML=`<span class="os">${esc(tr('moving',dispName(o.body)))}</span>`;continue}
   const ws=launchWins(o,S.t,2);
-  if(ws===null){box.innerHTML=`<span class="os">적도 궤도: 언제든 방위각 ${o.i>90?270:90}°로 발사</span>`;continue}
-  box.innerHTML='<b>다음 발사 창</b> <span class="os">(KSC가 궤도면 통과, 실제로는 몇 분 일찍)</span>'+ws.map(x=>`<div><span>${fmtDate(x.t)} · ${fmtDur(x.t-S.t)} 후<br>방위각 ${deg(x.az)} (${compass(x.az)})</span><button data-act="go" data-t="${x.t}">이 시각으로</button></div>`).join('');
+  if(ws===null){box.innerHTML=`<span class="os">${tr('eq_any',o.i>90?270:90)}</span>`;continue}
+  box.innerHTML=`<b>${tr('next_win')}</b> <span class="os">${tr('win_note')}</span>`+ws.map(x=>`<div><span>${fmtDate(x.t)} · ${tr('later',fmtDur(x.t-S.t))}<br>${tr('az')} ${deg(x.az)} (${compass(x.az)})</span><button data-act="go" data-t="${x.t}">${tr('go')}</button></div>`).join('');
  }
 }
 $('orbList').addEventListener('click',e=>{
@@ -350,42 +649,50 @@ $('orbList').addEventListener('click',e=>{
  const card=b.closest('.orb'),id=+card.dataset.id,o=S.orbits.find(q=>q.id===id);if(!o)return;
  const act=b.dataset.act;
  if(act==='go'){if(S.play)$('play').click();setT(+b.dataset.t);return}
- if(act==='focus'){const el=elOf(o);setFocus(o.body==='Kerbin'?'Kerbin':o.body,Math.max(el.ra*3.2,BODY[o.body].R*4))}
- if(act==='del'){const idx=S.orbits.indexOf(o);S.orbits.splice(idx,1);undo={o,idx};status(`'${esc(o.name)}' 삭제됨 · <button type="button" id="undo">되돌리기</button>`);renderList();dirty=true;save()}
- if(act==='edit'){editId=id;fm.name.value=o.name;fm.body.value=o.body;fm.mode.value='apsis';modeLabels();const u=fm.unit.value==='km'?1000:1;fm.A.value=+(o.ap/u).toFixed(3);fm.B.value=+(o.pe/u).toFixed(3);fm.I.value=o.i;fm.O.value=o.O;fm.W.value=o.w;$('oAdd').textContent='수정 저장';$('oCancel').hidden=false;fm.A.focus()}
+ if(act==='focus'&&BODY[o.body]){const el=elOf(o);setFocus(o.body,Math.max(el.ra*3.2,BODY[o.body].R*4))}
+ if(act==='del'){const idx=S.orbits.indexOf(o);S.orbits.splice(idx,1);undo={o,idx};status(`${esc(tr('deleted',o.name))} · <button type="button" id="undo">${tr('undo')}</button>`);renderList();dirty=true;save()}
+ if(act==='edit'){editId=id;fm.name.value=o.name;if(BODY[o.body])fm.body.value=o.body;fm.mode.value='apsis';modeLabels();const u=fm.unit.value==='km'?1000:1;fm.A.value=+(o.ap/u).toFixed(3);fm.B.value=+(o.pe/u).toFixed(3);fm.I.value=o.i;fm.O.value=o.O;fm.W.value=o.w;$('oAdd').textContent=tr('b_save');$('oCancel').hidden=false;fm.A.focus()}
 });
 $('orbList').addEventListener('change',e=>{if(e.target.dataset.act!=='vis')return;const o=S.orbits.find(q=>q.id===+e.target.closest('.orb').dataset.id);if(o){o.on=e.target.checked;dirty=true;save()}});
-$('status').addEventListener('click',e=>{if(e.target.id==='undo'&&undo){S.orbits.splice(undo.idx,0,undo.o);undo=null;status('되돌렸습니다.');renderList();dirty=true;save()}});
+$('status').addEventListener('click',e=>{if(e.target.id==='undo'&&undo){S.orbits.splice(undo.idx,0,undo.o);undo=null;status(tr('undone'));renderList();dirty=true;save()}});
 
-// readouts
+// ----- readouts -----
 let lastWin=0;
+function panelBody(){const b=BODY[fkey(S.focus)];return b.kids.length?b:(BODY[b.parent]||b)}
+function bodyCard(m,t,ksl){
+ const P=BODY[m.parent],st=relState(m,t),p=st.pos,r=len(p),lon=mod(Math.atan2(p[1],p[0])/D2R,360),lat=Math.asin(p[2]/r)/D2R,T=TAU/m.n;
+ let extra='';
+ if(m.i>0.01){const tt=nu=>mod(nu2M(nu,m.e)-mod(st.M,TAU),TAU)/m.n;extra=`<dt>${tr('k_an')}</dt><dd>${tr('later',fmtDur(tt(-m.w*D2R)))}</dd><dt>${tr('k_dn')}</dt><dd>${tr('later',fmtDur(tt(Math.PI-m.w*D2R)))}</dd>`}
+ return `<div class="moon" style="--c:${col(m.key)}"><h3><span class="sw"></span>${esc(dispName(m.key))}<button data-f="${esc(m.key)}">${tr('view')}</button></h3><dl class="kv">
+<dt>${tr('k_lon')}</dt><dd>${deg(lon)}${ksl!==undefined?` <span class="os">(${tr('vs_ksc')} ${deg(mod(lon-ksl,360))})</span>`:''}</dd>
+<dt>${tr('k_lat')}</dt><dd>${lat>=0?'+':''}${lat.toFixed(2)}°</dd>
+<dt>${tr('k_dist')}</dt><dd>${dist(r)} (${tr('k_alt')} ${dist(r-P.R)})</dd>
+<dt>${tr('k_per')}</dt><dd>${fmtDur(T)}</dd>${extra}</dl></div>`;
+}
 function updateDyn(force){
  const t=S.t;
- $('hud').innerHTML=`${fmtDate(t)}<small>UT ${Math.floor(t).toLocaleString('ko-KR')} 초${S.play?' · ×'+S.warp.toLocaleString('ko-KR'):''}</small>`;
- const ks=kscPos(t,1),kl=mod(Math.atan2(ks[1],ks[0])/D2R,360);
- $('moonOut').innerHTML=MOONS.map(m=>{
-  const st=moonState(m,t),p=st.pos,r=len(p),lon=mod(Math.atan2(p[1],p[0])/D2R,360),lat=Math.asin(p[2]/r)/D2R,T=TAU/moonN(m);
-  let extra='';
-  if(m.i>0){const n=moonN(m),tt=nu=>mod(nu2M(nu,m.e)-st.M,TAU)/n;extra=`<dt>다음 AN</dt><dd>${fmtDur(tt(-m.w*D2R))} 후</dd><dt>다음 DN</dt><dd>${fmtDur(tt(Math.PI-m.w*D2R))} 후</dd>`}
-  return `<div class="moon" style="--c:${pal()[m.key]}"><h3><span class="sw"></span>${m.key}</h3><dl class="kv">
-<dt>경도</dt><dd>${deg(lon)} <span class="os">(KSC 대비 ${deg(mod(lon-kl,360))})</span></dd>
-<dt>위도</dt><dd>${lat>=0?'+':''}${lat.toFixed(2)}°</dd>
-<dt>거리</dt><dd>${km(r)} (고도 ${km(r-KER.R)})</dd>
-<dt>공전 주기</dt><dd>${fmtDur(T)}</dd>${extra}</dl></div>`}).join('')+`<dl class="kv"><dt>KSC 경도</dt><dd>${deg(kl)}</dd></dl>`;
+ $('hud').innerHTML=`${fmtDate(t)}<small>UT ${Math.floor(t).toLocaleString(LOC())} ${tr('s')}${S.play?' · ×'+S.warp.toLocaleString(LOC()):''}</small>`;
+ const pb=panelBody(),ks=kscPos(t,1),kl=mod(Math.atan2(ks[1],ks[0])/D2R,360),isH=pb===HOME;
+ $('moonTitle').textContent=tr('moons_of',dispName(pb.key));
+ $('moonOut').innerHTML=pb.kids.map(m=>bodyCard(m,t,isH?kl:undefined)).join('')+(isH?`<dl class="kv"><dt>${tr('k_ksc')}</dt><dd>${deg(kl)}</dd></dl>`:'');
  const now=performance.now();
  if(force||now-lastWin>500){updateWins();lastWin=now}
 }
+$('moonOut').addEventListener('click',e=>{const b=e.target.closest('button[data-f]');if(b)setFocus(b.dataset.f)});
 
-// ---- theme ----
+// ===== theme =====
 function isDark(){const a=document.documentElement.dataset.theme;if(a==='dark')return true;if(a==='light')return false;return matchMedia('(prefers-color-scheme: dark)').matches}
 const PAL={
- dark:{bg:'#0a0d18',ink:'#e8ecff',grid:'rgba(130,160,255,.14)',gridT:'rgba(170,188,255,.6)',ref:'#8aa4ff',Kerbin:'#5fd3ff',Mun:'#c9ced9',Minmus:'#7ff0c4',ksc:'#ffcc33',atm:'rgba(95,211,255,.45)'},
- light:{bg:'#ffffff',ink:'#0b1020',grid:'rgba(18,64,224,.13)',gridT:'rgba(18,64,224,.65)',ref:'#1240e0',Kerbin:'#0a7fb0',Mun:'#5a6170',Minmus:'#0f9a6a',ksc:'#b36b00',atm:'rgba(10,127,176,.45)'}};
+ dark:{bg:'#0a0d18',ink:'#e8ecff',gridT:'rgba(170,188,255,.6)',ref:'#8aa4ff',ksc:'#ffcc33',star:'#ffb347',
+  named:{Kerbin:'#5fd3ff',Earth:'#5fd3ff',Mun:'#c9ced9',Moon:'#c9ced9',Minmus:'#7ff0c4'},cyc:['#ff9b71','#ffd166','#7ff0c4','#6cc8ff','#c9a0ff','#ff8fb1','#a3e635','#c9ced9','#f5a3ff','#9fd8c8']},
+ light:{bg:'#ffffff',ink:'#0b1020',gridT:'rgba(18,64,224,.65)',ref:'#1240e0',ksc:'#b36b00',star:'#c25e00',
+  named:{Kerbin:'#0a7fb0',Earth:'#0a7fb0',Mun:'#5a6170',Moon:'#5a6170',Minmus:'#0f9a6a'},cyc:['#c2410c','#a16207','#0f8a5f','#0a6fa8','#7c3aed','#be185d','#4d7c0f','#5a6170','#a21caf','#0f766e']}};
 const pal=()=>PAL[isDark()?'dark':'light'];
+function col(k){const P=pal();if(P.named[k])return P.named[k];if(BODY[k]&&!BODY[k].parent)return P.star;let h=0;for(const c of k)h=(h*31+c.charCodeAt(0))>>>0;return P.cyc[h%P.cyc.length]}
 new MutationObserver(()=>{dirty=true;updateDyn()}).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{dirty=true;updateDyn()});
 
-// ---- 3D projection ----
+// ===== 3D projection =====
 const C={};
 function setCam(tg,w,h){
  const cp=Math.cos(cam.pitch),off=[cp*Math.cos(cam.yaw),cp*Math.sin(cam.yaw),Math.sin(cam.pitch)];
@@ -395,6 +702,8 @@ function setCam(tg,w,h){
 const toCam=p=>{const d=sub(p,C.pos);return [dot(d,C.r),dot(d,C.u),dot(d,C.f)]};
 const scr=c=>[C.w/2+c[0]/c[2]*C.F,C.h/2-c[1]/c[2]*C.F];
 const proj=p=>{const c=toCam(p);return c[2]>C.near?scr(c):null};
+// apparent size in px of length L at point p (Infinity when the camera is closer than L)
+const pxAt=(p,L)=>{const d=len(sub(p,C.pos));return d<=L?Infinity:C.F*L/d};
 function pline(pts,closed){
  const p=new Path2D(),cs=pts.map(toCam),n=cs.length,lim=closed?n:n-1;let down=false;
  for(let k=0;k<lim;k++){
@@ -409,25 +718,23 @@ function pline(pts,closed){
 function seg(path,a3,b3){let a=toCam(a3),b=toCam(b3);if(a[2]<C.near&&b[2]<C.near)return;
  if(a[2]<C.near)a=lerp(a,b,(C.near-a[2])/(b[2]-a[2]));else if(b[2]<C.near)b=lerp(a,b,(C.near-a[2])/(b[2]-a[2]));
  const A=scr(a),B=scr(b);path.moveTo(A[0],A[1]);path.lineTo(B[0],B[1])}
-function stroke(p,col,w,alpha,dash){ctx.save();ctx.strokeStyle=col;ctx.lineWidth=w;ctx.globalAlpha=alpha;if(dash)ctx.setLineDash(dash);ctx.stroke(p);ctx.restore()}
-function label(p3,txt,col,dx=8,dy=-6){if(!S.show.lab)return;const s=proj(p3);if(!s)return;ctx.fillStyle=col;ctx.fillText(txt,s[0]+dx,s[1]+dy)}
-function marker(p3,col,r=3.5){const s=proj(p3);if(!s)return;ctx.beginPath();ctx.arc(s[0],s[1],r,0,TAU);ctx.fillStyle=col;ctx.fill()}
-function ring(c,R,col,alpha,dash){const z=toCam(c)[2];if(z<=C.near)return;const s=scr(toCam(c)),r=C.F*R/z;if(r<2||r>6*Math.max(C.w,C.h))return;
- ctx.save();ctx.beginPath();ctx.arc(s[0],s[1],r,0,TAU);ctx.strokeStyle=col;ctx.globalAlpha=alpha;ctx.lineWidth=1;if(dash)ctx.setLineDash(dash);ctx.stroke();ctx.restore()}
-
-function sphere(c,R,rot,col,P){
+function stroke(p,c,w,alpha,dash){ctx.save();ctx.strokeStyle=c;ctx.lineWidth=w;ctx.globalAlpha=alpha;if(dash)ctx.setLineDash(dash);ctx.stroke(p);ctx.restore()}
+function label(p3,txt,c,dx=8,dy=-6){if(!S.show.lab)return;const s=proj(p3);if(!s)return;ctx.fillStyle=c;ctx.fillText(txt,s[0]+dx,s[1]+dy)}
+function marker(p3,c,r=3.5){const s=proj(p3);if(!s)return;ctx.beginPath();ctx.arc(s[0],s[1],r,0,TAU);ctx.fillStyle=c;ctx.fill()}
+function ring(c,R,cl,alpha,dash){const z=toCam(c)[2];if(z<=C.near)return;const s=scr(toCam(c)),r=C.F*R/z;if(r<2||r>6*Math.max(C.w,C.h))return;
+ ctx.save();ctx.beginPath();ctx.arc(s[0],s[1],r,0,TAU);ctx.strokeStyle=cl;ctx.globalAlpha=alpha;ctx.lineWidth=1;if(dash)ctx.setLineDash(dash);ctx.stroke();ctx.restore()}
+function sphere(c,R,rot,cl){
  const cc=sub(C.pos,c),D=len(cc);if(D<=R)return 0;
  const z=toCam(c)[2];if(z<=C.near)return 0;
  const rs=C.F*Math.tan(Math.asin(R/D));
- if(rs<3.5){marker(c,col,3.5);return 3.5}
+ if(rs<3.5){marker(c,cl,3.5);return 3.5}
  const front=new Path2D(),back=new Path2D(),lim=R*R*0.99;
  const circ=fn=>{let prev=fn(0);for(let k=1;k<=72;k++){const cur=fn(k/72*TAU);seg(dot(sub(mul(add(prev,cur),.5),c),cc)>lim?front:back,prev,cur);prev=cur}};
- for(const la of [-60,-30,0,30,60]){const cl=Math.cos(la*D2R)*R,sl=Math.sin(la*D2R)*R;circ(a=>add(c,[cl*Math.cos(a),cl*Math.sin(a),sl]))}
+ for(const la of [-60,-30,0,30,60]){const cl_=Math.cos(la*D2R)*R,sl=Math.sin(la*D2R)*R;circ(a=>add(c,[cl_*Math.cos(a),cl_*Math.sin(a),sl]))}
  for(let L=0;L<180;L+=30){const g=(rot+L)*D2R,cg=Math.cos(g),sg=Math.sin(g);circ(a=>add(c,[R*Math.cos(a)*cg,R*Math.cos(a)*sg,R*Math.sin(a)]))}
- stroke(back,col,1,.16);stroke(front,col,1,.7);
- const s=scr(toCam(c));ctx.save();ctx.beginPath();ctx.arc(s[0],s[1],rs,0,TAU);ctx.strokeStyle=col;ctx.lineWidth=1.4;ctx.globalAlpha=.9;ctx.stroke();ctx.restore();
- // poles
- const np=add(c,[0,0,R*1.25]),sp=add(c,[0,0,-R*1.25]),pp=new Path2D();seg(pp,add(c,[0,0,R]),np);seg(pp,add(c,[0,0,-R]),sp);stroke(pp,col,1,.6);
+ stroke(back,cl,1,.16);stroke(front,cl,1,.7);
+ const s=scr(toCam(c));ctx.save();ctx.beginPath();ctx.arc(s[0],s[1],rs,0,TAU);ctx.strokeStyle=cl;ctx.lineWidth=1.4;ctx.globalAlpha=.9;ctx.stroke();ctx.restore();
+ const np=add(c,[0,0,R*1.25]),sp=add(c,[0,0,-R*1.25]),pp=new Path2D();seg(pp,add(c,[0,0,R]),np);seg(pp,add(c,[0,0,-R]),sp);stroke(pp,cl,1,.6);
  return rs;
 }
 function niceStep(raw){const p=10**Math.floor(Math.log10(raw)),m=raw/p;return (m<2?1:m<5?2:5)*p}
@@ -437,56 +744,64 @@ function draw(){
  const w=cv.clientWidth,h=cv.clientHeight;if(!w||!h)return;
  const dpr=window.devicePixelRatio||1;if(cv.width!==Math.round(w*dpr)||cv.height!==Math.round(h*dpr)){cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr)}
  ctx.setTransform(dpr,0,0,dpr,0,0);
- const P=pal(),t=S.t,tg=bodyPos(S.focus,t);
+ const P=pal(),t=S.t,tg=bodyPos(fkey(S.focus),t);
  ctx.fillStyle=P.bg;ctx.fillRect(0,0,w,h);
  setCam(tg,w,h);ctx.font='12px Inter,system-ui,sans-serif';ctx.lineJoin='round';
  const s=niceStep(cam.dist/3.2);
  if(S.show.grid){
-  const g=new Path2D(),pts=[];
+  const g=new Path2D();
   for(let k=1;k<=8;k++){const r=k*s,ring3=[];for(let a=0;a<=120;a++){const ang=a/120*TAU;ring3.push(add(tg,[r*Math.cos(ang),r*Math.sin(ang),0]))}g.addPath(pline(ring3,false))}
-  for(let a=0;a<360;a+=30){if(a===0)continue;const ang=a*D2R;seg(g,add(tg,[s*.25*Math.cos(ang),s*.25*Math.sin(ang),0]),add(tg,[8*s*Math.cos(ang),8*s*Math.sin(ang),0]))}
+  for(let a=30;a<360;a+=30){const ang=a*D2R;seg(g,add(tg,[s*.25*Math.cos(ang),s*.25*Math.sin(ang),0]),add(tg,[8*s*Math.cos(ang),8*s*Math.sin(ang),0]))}
   stroke(g,P.ref,1,isDark()?.2:.16);
-  if(S.show.lab)for(let k=2;k<=8;k+=2){const ang=-135*D2R;label(add(tg,[k*s*Math.cos(ang),k*s*Math.sin(ang),0]),km(k*s),P.gridT,4,-4)}
-  for(let a=30;a<360;a+=30){if(a%90)continue;const ang=a*D2R;label(add(tg,[8.3*s*Math.cos(ang),8.3*s*Math.sin(ang),0]),a+'°',P.gridT,-8,4)}
+  if(S.show.lab)for(let k=2;k<=8;k+=2){const ang=-135*D2R;label(add(tg,[k*s*Math.cos(ang),k*s*Math.sin(ang),0]),dist(k*s),P.gridT,4,-4)}
+  for(let a=90;a<360;a+=90){const ang=a*D2R;label(add(tg,[8.3*s*Math.cos(ang),8.3*s*Math.sin(ang),0]),a+'°',P.gridT,-8,4)}
   const ref=new Path2D();seg(ref,tg,add(tg,[8.6*s,0,0]));stroke(ref,P.ref,1.6,.85);
-  label(add(tg,[8.6*s,0,0]),'0° 기준 방향',P.ref,6,4);
+  label(add(tg,[8.6*s,0,0]),tr('ref_dir'),P.ref,6,4);
  }
- // moon orbits
- for(const m of MOONS){const B=basis(m),pts=[];for(let k=0;k<360;k++)pts.push(perif(m,k*D2R,B));stroke(pline(pts,true),P[m.key],1.2,.75)}
- {const m=MOONS[1],B=basis(m),an=perif(m,-m.w*D2R,B),dn=perif(m,Math.PI-m.w*D2R,B);
-  const ln=new Path2D();seg(ln,an,dn);stroke(ln,P.Minmus,1,.35,[4,6]);marker(an,P.Minmus,3);marker(dn,P.Minmus,3);label(an,'Minmus AN',P.Minmus);label(dn,'Minmus DN',P.Minmus)}
- // Kerbin
- const rot=rotDeg(t);
- ring([0,0,0],KER.R+KER.atm,P.atm,.8,[3,4]);
- const kr=sphere([0,0,0],KER.R,rot,P.Kerbin,P);
- if(kr>8){const pm=[];for(let a=-90;a<=90;a+=5){const la=a*D2R,g=rot*D2R;pm.push([KER.R*Math.cos(la)*Math.cos(g),KER.R*Math.cos(la)*Math.sin(g),KER.R*Math.sin(la)])}
-  const vis=dot(norm(pm[18]),sub(C.pos,[0,0,0]))>KER.R;stroke(pline(pm,false),P.Kerbin,2.2,vis?.95:.3)}
- if(S.show.soi)ring([0,0,0],KER.soi,P.Kerbin,.4,[2,6]);
- label([0,0,0],'Kerbin',P.Kerbin,Math.max(kr,4)*.72+4,-Math.max(kr,4)*.72-4);
- if(S.show.ksc){const kp=kscPos(t,KER.R),vis=dot(kp,sub(C.pos,kp))>0,ks=proj(kp);
-  if(ks&&(kr>6||S.focus!=='sys')){ctx.save();ctx.globalAlpha=vis?1:.35;ctx.fillStyle=P.ksc;ctx.fillRect(ks[0]-3.5,ks[1]-3.5,7,7);if(S.show.lab)ctx.fillText('KSC',ks[0]+7,ks[1]+12);ctx.restore()}}
- // moons
- for(const m of MOONS){const p=moonState(m,t).pos,rs=sphere(p,m.R,0,P[m.key],P);
-  if(S.show.soi)ring(p,m.soi,P[m.key],.5,[2,5]);
-  label(p,m.key,P[m.key],Math.max(rs,4)*.72+5,-Math.max(rs,4)*.72-5)}
+ // star
+ const rr=sphere([0,0,0],ROOT.R,0,P.star);
+ label([0,0,0],dispName(ROOT.key),P.star,Math.max(rr,4)*.72+5,-Math.max(rr,4)*.72-5);
+ // bodies: skip any whose orbit is too small on screen to separate from its parent
+ const shown=new Set([ROOT.key]);
+ for(const b of ORDER){
+  if(!b.parent||!shown.has(b.parent))continue;
+  const pp=bodyPos(b.parent,t),opx=pxAt(pp,b.a);
+  if(opx<3)continue;
+  shown.add(b.key);
+  const c=col(b.key),pos=bodyPos(b.key,t),pts=[];
+  for(let k=0;k<240;k++)pts.push(add(pp,perE(b,k/240*TAU,b.B)));
+  stroke(pline(pts,true),c,1.2,b.depth>1?.6:.7);
+  const home=b===HOME,rot=home?rotDeg(t):0;
+  if(b.atm)ring(pos,b.R+b.atm,c,.6,[3,4]);
+  const rs=sphere(pos,b.R,rot,c);
+  if(home&&rs>8){const pm=[];for(let a=-90;a<=90;a+=5){const la=a*D2R,g=rot*D2R;pm.push(add(pos,[b.R*Math.cos(la)*Math.cos(g),b.R*Math.cos(la)*Math.sin(g),b.R*Math.sin(la)]))}
+   const vis=dot(sub(pm[18],pos),sub(C.pos,pm[18]))>0;stroke(pline(pm,false),c,2.2,vis?.95:.3)}
+  if(S.show.soi&&pxAt(pos,b.soi)<6*Math.max(w,h))ring(pos,b.soi,c,.45,[2,6]);
+  if(opx>=24||fkey(S.focus)===b.key)label(pos,dispName(b.key),c,Math.max(rs,4)*.72+5,-Math.max(rs,4)*.72-5);
+  // AN/DN of inclined home moons
+  if(b.parent===HOME.key&&b.i>=1&&opx>=60){const an=add(pp,perif(b,-b.w*D2R,b.B)),dn=add(pp,perif(b,Math.PI-b.w*D2R,b.B));
+   const ln=new Path2D();seg(ln,an,dn);stroke(ln,c,1,.35,[4,6]);marker(an,c,3);marker(dn,c,3);label(an,b.key+' AN',c);label(dn,b.key+' DN',c)}
+  if(home&&S.show.ksc){const kp=add(pos,kscPos(t,b.R)),vis=dot(sub(kp,pos),sub(C.pos,kp))>0,ks=proj(kp);
+   if(ks&&rs>6){ctx.save();ctx.globalAlpha=vis?1:.35;ctx.fillStyle=P.ksc;ctx.fillRect(ks[0]-3.5,ks[1]-3.5,7,7);if(S.show.lab)ctx.fillText('KSC',ks[0]+7,ks[1]+12);ctx.restore()}}
+ }
  // mission orbits
- for(const o of S.orbits){if(!o.on)continue;
-  const el=elOf(o),B=basis(el),c=bodyPos(o.body,t),pts=[];
-  for(let k=0;k<360;k++)pts.push(add(c,perif(el,k*D2R,B)));
+ for(const o of S.orbits){if(!o.on||!BODY[o.body]||!shown.has(o.body))continue;
+  const el=elOf(o),B=basis(el),c=bodyPos(o.body,t),opx=pxAt(c,el.a);if(opx<4)continue;
+  const pts=[];for(let k=0;k<360;k++)pts.push(add(c,perE(el,k/360*TAU,B)));
   stroke(pline(pts,true),o.color,2,.95);
-  const pe=add(c,perif(el,0,B));marker(pe,o.color);label(pe,'Pe '+km(o.pe),o.color);
-  if(el.e>1e-4){const ap=add(c,perif(el,Math.PI,B));marker(ap,o.color);label(ap,'Ap '+km(o.ap),o.color)}
-  if(o.i>0.01&&o.i<179.99){const an=add(c,perif(el,-o.w*D2R,B)),dn=add(c,perif(el,Math.PI-o.w*D2R,B));
+  const big=opx>=40,pe=add(c,perif(el,0,B));marker(pe,o.color);if(big)label(pe,'Pe '+km(o.pe),o.color);
+  if(el.e>1e-4){const ap=add(c,perif(el,Math.PI,B));marker(ap,o.color);if(big)label(ap,'Ap '+km(o.ap),o.color)}
+  if(o.i>0.01&&o.i<179.99&&big){const an=add(c,perif(el,-o.w*D2R,B)),dn=add(c,perif(el,Math.PI-o.w*D2R,B));
    const nl=new Path2D();seg(nl,an,dn);stroke(nl,o.color,1,.45,[3,5]);
    const s1=proj(an);if(s1){ctx.save();ctx.strokeStyle=o.color;ctx.lineWidth=1.5;ctx.strokeRect(s1[0]-3.5,s1[1]-3.5,7,7);ctx.restore()}label(an,'AN',o.color,8,12)}
-  label(pts[90],o.name,o.color,8,-8)}
+  if(big)label(add(c,perif(el,Math.PI/2,B)),o.name,o.color,8,-8)}
 }
 
-// ---- interaction ----
+// ===== interaction =====
 const ptrs=new Map();let pinch=null;
 const pd=()=>{const v=[...ptrs.values()];return Math.hypot(v[0][0]-v[1][0],v[0][1]-v[1][1])};
-function minDist(){return S.focus==='sys'?KER.R*1.2:BODY[S.focus].R*1.15}
-const clampD=d=>Math.min(6e8,Math.max(minDist(),d));
+const minDist=()=>BODY[fkey(S.focus)].R*1.15;
+const clampD=d=>Math.min(fdist(ROOT.key)*20,Math.max(minDist(),d));
 cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);ptrs.set(e.pointerId,[e.clientX,e.clientY]);if(ptrs.size===2)pinch={d:pd(),dist:cam.dist}});
 cv.addEventListener('pointermove',e=>{if(!ptrs.has(e.pointerId))return;const o=ptrs.get(e.pointerId),n=[e.clientX,e.clientY];ptrs.set(e.pointerId,n);
  if(ptrs.size===1){cam.yaw-=(n[0]-o[0])*.006;cam.pitch=Math.max(-1.55,Math.min(1.55,cam.pitch+(n[1]-o[1])*.006))}
@@ -495,9 +810,26 @@ cv.addEventListener('pointermove',e=>{if(!ptrs.has(e.pointerId))return;const o=p
 const up=e=>{ptrs.delete(e.pointerId);if(ptrs.size<2)pinch=null};
 cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
 cv.addEventListener('wheel',e=>{e.preventDefault();cam.dist=clampD(cam.dist*Math.exp(e.deltaY*.0012));dirty=true},{passive:false});
-const ro=new ResizeObserver(()=>{dirty=true});ro.observe($('view'));
+new ResizeObserver(()=>{dirty=true}).observe($('view'));
 
-// ---- loop ----
+// ===== language =====
+function applyLang(){
+ document.documentElement.lang=LANG;document.title=tr('title');
+ document.querySelectorAll('[data-i]').forEach(e=>{e.textContent=tr(e.dataset.i)});
+ document.querySelectorAll('[data-iph]').forEach(e=>{e.placeholder=tr(e.dataset.iph)});
+ document.querySelectorAll('[data-ia]').forEach(e=>{e.setAttribute('aria-label',tr(e.dataset.ia))});
+ cv.setAttribute('aria-label',tr('cv'));
+ $('langBtn').innerHTML=`${FLAGS[LANG]}<span>${LANGS[LANG]}</span>`;$('langBtn').setAttribute('aria-label',`${tr('lang')}: ${LANGS[LANG]}`);
+ $('langMenu').innerHTML=Object.keys(LANGS).map(k=>`<li role="none"><button role="menuitemradio" aria-checked="${k===LANG}" data-lang="${k}" lang="${k}">${FLAGS[k]}<span>${LANGS[k]}</span></button></li>`).join('');
+ const sv=$('sys').value||S.sys;$('sys').innerHTML=SYS_ORDER.map(k=>`<option value="${k}">${esc(PRESETS[k].name[LANG])}</option>`).join('');$('sys').value=sv;
+ $('oAdd').textContent=tr(editId!==null?'b_save':'b_add');modeLabels();playTxt();
+ sysNote();buildFbar();renderList();updateDyn(true);dirty=true;
+}
+$('langMenu').addEventListener('click',e=>{const b=e.target.closest('button[data-lang]');if(!b)return;LANG=S.lang=b.dataset.lang;$('lang').open=false;applyLang();save();$('langBtn').focus()});
+document.addEventListener('click',e=>{if(!$('lang').contains(e.target))$('lang').open=false});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('lang').open){$('lang').open=false;$('langBtn').focus()}});
+
+// ===== loop =====
 let last=performance.now(),lastDyn=0;
 function frame(now){
  const dt=Math.min((now-last)/1000,.25);last=now;
@@ -505,7 +837,11 @@ function frame(now){
  if(dirty)draw();
  requestAnimationFrame(frame);
 }
-sysNote();syncInputs();renderList();updateDyn(true);setFocus('sys');
+$('ver').textContent='v'+VERSION;
+if(!CAL[S.cal]||(S.cal==='kron'&&!CAL.kron)||(S.cal==='real'&&!PRE.real))S.cal=defaultCal();
+$('cal').value=S.cal;
+bodyOptions(fm.body,HOME.key);
+applyLang();$('sys').value=S.sys;syncInputs();setFocus('sys');
 requestAnimationFrame(frame);
 }
 </script>

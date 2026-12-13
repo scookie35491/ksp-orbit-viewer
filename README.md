@@ -1,10 +1,24 @@
-# KSP 궤도 뷰어 · Kerbin 계
+# KSP 궤도 뷰어 (v0.2.0)
 
-Kerbal Space Program의 Kerbin–Mun–Minmus 계를 3D 와이어프레임으로 보여주는 웹 도구입니다. 기본값은 **JNSQ 1x (스톡 스케일)** 이고, JNSQ 기본(2.7x)과 스톡도 고를 수 있습니다.
+Kerbal Space Program의 항성계를 3D 와이어프레임으로 보여주는 웹 도구입니다. 화면 오른쪽 위의 국기 메뉴에서 **한국어 / English** 를 고를 수 있습니다.
 
-- 게임 내 날짜를 넣으면 그 시각의 Mun·Minmus 위치를 계산해 보여 줍니다 (JNSQ는 Kronometer 달력 기준).
-- 계약 미션의 Ap·Pe 고도, 경사각, LAN, AoP를 넣으면 목표 궤도를 그리고, Kerbin 궤도는 다음 발사 창과 방위각도 알려 줍니다.
+| 행성계 | 범위 | 기본 달력 |
+|---|---|---|
+| JNSQ 1x (스톡 스케일) — 기본값 | Kerbol 계 전체 (Rescale_1X) | Kronometer |
+| JNSQ 기본 (2.7x) | Kerbol 계 전체 | Kronometer |
+| 스톡 | Kerbol 계 전체 | Kerbin |
+| 스톡 + OPM + MPE | 스톡 + Outer Planets Mod + Minor Planets Expansion | Kerbin |
+| RSS (실제 태양계) | Real Solar System | 실제 날짜 (1951-01-01 시작) |
+
+- 게임 내 날짜를 넣으면 그 시각의 모든 행성·위성 위치를 케플러 궤도로 계산해 보여 줍니다.
+- 계약 미션의 Ap·Pe 고도, 경사각, LAN, AoP를 넣으면 어느 천체 주위든 목표 궤도를 그립니다. 모행성(Kerbin/Earth) 궤도는 다음 발사 창과 방위각도 알려 줍니다.
+- 위쪽 버튼으로 항성계 전체 / 모행성 계 / 모행성 보기를 바꾸고, 목록에서 아무 천체나 골라 볼 수 있습니다.
 - 드래그로 회전, 휠·핀치로 확대·축소.
+
+## 변경 이력
+
+- **v0.2.0** — 한국어/영어 전환(국기 메뉴), 항성계 전체 표시, 스톡 전체·OPM+MPE·RSS 프리셋 추가, JNSQ도 전체 행성계로 확장, RSS 실제 날짜 달력
+- **v0.1.0** — Kerbin–Mun–Minmus 계 (JNSQ 1x / JNSQ 2.7x / 스톡), 미션 궤도, KSC 발사 창
 
 ## 열기
 
@@ -37,6 +51,12 @@ Claude Code는 시작할 때 `CLAUDE.md` 를 읽고 프로젝트 구조, 좌표�
 ## 수치 출처
 
 - JNSQ: https://github.com/Galileo88/JNSQ (`JNSQ_Bodies/*.cfg`, `Optional Mods/JNSQ_Rescale/Rescale_1X`, `JNSQ_Configs/OffsetTime.cfg`, `Kronometer.cfg`)
+- 스톡: https://github.com/alexmoon/ksp (`src/celestialbodies.coffee`, 질량·반지름·궤도 요소)
+- OPM: https://github.com/Poodmund/Outer-Planets-Mod (`GameData/OPM/KopernicusConfigs`)
+- MPE: https://github.com/ExosLab/Minor-Planets-Expansion (`Gamedata/MPE/KopConfigs`, OPM과 함께 쓸 때 궤도를 바꾸는 `Patches/PlanetMods/MPE_OPM.cfg`)
+- RSS: https://github.com/KSP-RO/RealSolarSystem (`RSSKopernicus/*`, `RSSKopernicusSettings.cfg` 의 Epoch, `Earth.cfg` 의 SpaceCenter)
 - Kronometer 날짜 계산: https://github.com/linuxgurugamer/Kronometer (`src/ClockFormatter.cs`)
 
-KSC 위치와 발사 창은 계산값이며 게임 화면과 직접 대조하지는 않았습니다. Principia는 지원하지 않습니다.
+`tools/gen_systems.py` 가 위 cfg 파일에서 표를 다시 만듭니다(사용법은 파일 머리말).
+
+KSC 위치와 발사 창은 계산값이며 게임 화면과 직접 대조하지는 않았습니다. Principia는 지원하지 않습니다. RSS의 근일점 세차 같은 장기 섭동도 반영하지 않습니다(게임도 고정 케플러 궤도).

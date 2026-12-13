@@ -1,2 +1,3 @@
-tests/out.png
+tests/out*.png
 __pycache__/
+tools/src/
