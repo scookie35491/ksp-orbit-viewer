@@ -179,7 +179,7 @@ input,select{background:var(--zone);border:1px solid var(--line);border-radius:6
 </style>
 <script>
 {
-const VERSION='0.2.1';
+const VERSION='0.2.2';
 const D2R=Math.PI/180, TAU=Math.PI*2;
 
 // ===== i18n =====
@@ -206,7 +206,7 @@ const I18N={
   per:'주기',sma:'장반경',moving:b=>`${b} 주위 궤도 — 위치는 ${b}를 따라 움직입니다`,eq_any:a=>`적도 궤도: 언제든 방위각 ${a}°로 발사`,
   next_win:'다음 발사 창',win_note:'(KSC가 궤도면 통과, 실제로는 몇 분 일찍)',az:'방위각',go:'이 시각으로',b_focus:'보기',b_edit:'편집',b_del:'삭제',
   h_show:'표시',s_grid:'그리드',s_lab:'라벨',
-  sysnote:(p,h,R,rot,lon)=>`${p}: ${h} 반지름 ${R}, 자전 ${rot}초, KSC 경도 ${lon}°.`,kronnote:(d,y,o)=>` Kronometer 하루 ${d}초, 1년 ${y}일, 시계 오프셋 ${o}초.`,ref:' KSC 위치와 발사 창은 참고용입니다.',
+  sysnote:(p,h,R,rot,lon)=>`${p}: ${h} 반지름 ${R}, 자전 ${rot}초, KSC 경도 ${lon}°.`,kronnote:(d,y,o)=>` Kronometer 하루 ${d}초, 1년 ${y}일, 시계 오프셋 ${o}초.`,ref:' KSC 위치와 발사 창은 참고용입니다.',ecl:' 화면은 지구 공전면(황도)을 수평으로 그리므로 자전축이 약 23.4° 기울어 보입니다. KSP에서는 모든 천체의 자전축이 지구와 평행합니다. 경도·위도 읽기값은 지구 적도 기준입니다.',
   src:'데이터 출처: ',ref_dir:'0° 기준 방향',
   f_root:r=>`${gye(r)} 전체`,f_sys:h=>gye(h),f_pick:'천체 선택',help:'드래그: 회전 · 휠/핀치: 확대·축소',cv:'3D 궤도 뷰',
   d:'일',h:'시간',m:'분',s:'초',y:'년',compass:['북','북동','동','남동','남','남서','서','북서']},
@@ -227,7 +227,7 @@ const I18N={
   per:'period',sma:'SMA',moving:b=>`Orbit around ${b} — moves with ${b}`,eq_any:a=>`Equatorial orbit: launch any time at heading ${a}°`,
   next_win:'Next launch windows',win_note:'(KSC crosses the orbital plane; launch a few minutes early)',az:'Heading',go:'Go to time',b_focus:'View',b_edit:'Edit',b_del:'Delete',
   h_show:'Display',s_grid:'Grid',s_lab:'Labels',
-  sysnote:(p,h,R,rot,lon)=>`${p}: ${h} radius ${R}, rotation ${rot} s, KSC longitude ${lon}°.`,kronnote:(d,y,o)=>` Kronometer day ${d} s, year ${y} days, clock offset ${o} s.`,ref:' KSC position and launch windows are approximate.',
+  sysnote:(p,h,R,rot,lon)=>`${p}: ${h} radius ${R}, rotation ${rot} s, KSC longitude ${lon}°.`,kronnote:(d,y,o)=>` Kronometer day ${d} s, year ${y} days, clock offset ${o} s.`,ref:' KSC position and launch windows are approximate.',ecl:' The view keeps Earth’s orbital plane (the ecliptic) level, so spin axes appear tilted about 23.4°; in KSP every body’s axis is parallel to Earth’s. Longitude/latitude readouts use Earth’s equator.',
   src:'Data: ',ref_dir:'0° reference',
   f_root:r=>`${r} system`,f_sys:h=>`${h} system`,f_pick:'Pick a body',help:'Drag: rotate · Wheel/pinch: zoom',cv:'3D orbit view',
   d:'d',h:'h',m:'m',s:'s',y:'y',compass:['N','NE','E','SE','S','SW','W','NW']}};
@@ -420,7 +420,7 @@ const PRESETS={
  jnsq:{name:{ko:'JNSQ 기본 (2.7x)',en:'JNSQ default (2.7x)'},rows:R_JNSQ,root:'Kerbol',home:'Kerbin',ksc:{lat:0,lon:-91.8},kronOff:21600,src:'JNSQ (Galileo88/JNSQ) GameData/JNSQ/JNSQ_Bodies'},
  stock:{name:{ko:'스톡',en:'Stock'},rows:R_STOCK,root:'Kerbol',home:'Kerbin',ksc:{lat:-0.0972,lon:-74.5575},src:'KSP stock (alexmoon/ksp celestialbodies)'},
  opmmpe:{name:{ko:'스톡 + OPM + MPE',en:'Stock + OPM + MPE'},rows:R_OPMMPE,root:'Kerbol',home:'Kerbin',ksc:{lat:-0.0972,lon:-74.5575},src:'Outer Planets Mod (Poodmund/Outer-Planets-Mod) + Minor Planets Expansion (ExosLab/Minor-Planets-Expansion, MPE_OPM.cfg)'},
- rss:{name:{ko:'RSS (실제 태양계)',en:'RSS (Real Solar System)'},rows:R_RSS,root:{ko:'태양',en:'Sun'},home:'Earth',ksc:{lat:28.608389,lon:-80.604333},real:true,src:'RealSolarSystem (KSP-RO/RealSolarSystem)'}};
+ rss:{name:{ko:'RSS (실제 태양계)',en:'RSS (Real Solar System)'},rows:R_RSS,root:{ko:'태양',en:'Sun'},home:'Earth',ksc:{lat:28.608389,lon:-80.604333},real:true,ecliptic:true,src:'RealSolarSystem (KSP-RO/RealSolarSystem)'}};
 const HOMEROT={jnsq1:{rot:21600,initRot:180},jnsq:{rot:43200,initRot:180},stock:{rot:21549.425,initRot:90},opmmpe:{rot:21549.425,initRot:90},rss:{rot:86164.098903691,initRot:100.1833}};
 const SYS_ORDER=['jnsq1','jnsq','stock','opmmpe','rss'];
 const COLORS=['#e0435c','#d99a00','#0a9e78','#3b6cf0','#e06a2b','#9b59d0'];
@@ -449,7 +449,8 @@ function m2nu(M,e){
 }
 function nu2M(nu,e){const E=2*Math.atan2(Math.sqrt(1-e)*Math.sin(nu/2),Math.sqrt(1+e)*Math.cos(nu/2));return E-e*Math.sin(E)}
 
-let BODY={},ORDER=[],ROOT,HOME,KSC,PRE;
+let BODY={},ORDER=[],ROOT,HOME,KSC,PRE,FR=[[1,0,0],[0,1,0],[0,0,1]];
+const xf=v=>[dot(v,FR[0]),dot(v,FR[1]),dot(v,FR[2])],xfB=B=>({P:xf(B.P),Q:xf(B.Q),W:xf(B.W)});
 function usePreset(k){
  PRE=PRESETS[k];BODY={};ORDER=[];
  for(const r of PRE.rows){
@@ -459,6 +460,11 @@ function usePreset(k){
   BODY[key]=b;ORDER.push(b);
  }
  ROOT=ORDER[0];HOME=BODY[PRE.home];Object.assign(HOME,HOMEROT[k]);KSC=PRE.ksc;
+ // Display frame. Physics stays in the home planet's equatorial frame (as the game and the cfgs define it).
+ // RSS (ecliptic:true) is drawn in the plane of Earth's orbit instead, so orbits lie flat and every body's
+ // spin axis (all parallel in KSP, i.e. Earth's) shows its ~23.4° tilt. X' stays toward the equinox.
+ if(PRE.ecliptic){const z=HOME.B.W,x=norm(sub([1,0,0],mul(z,z[0])));FR=[x,cross(z,x),z]}else FR=[[1,0,0],[0,1,0],[0,0,1]];
+ for(const b of ORDER)if(b.B)b.BD=xfB(b.B);
  if(PRE.kronOff!==undefined){const T=TAU/HOME.n;CAL.kron={day:1/(1/HOME.rot-1/T),year:T,off:PRE.kronOff}}else CAL.kron=null;
  posT=NaN;
 }
@@ -479,7 +485,7 @@ function bodyPos(k,t){
  if(k==='sys')k=HOME.key;
  if(t!==posT){posC.clear();posT=t}
  let p=posC.get(k);if(p)return p;
- const b=BODY[k];p=b.parent?add(bodyPos(b.parent,t),relState(b,t).pos):[0,0,0];posC.set(k,p);return p;
+ const b=BODY[k];p=b.parent?add(bodyPos(b.parent,t),xf(relState(b,t).pos)):[0,0,0];posC.set(k,p);return p;
 }
 const rotDeg=t=>HOME.initRot+360*t/HOME.rot;
 // KSP's body frame puts longitude 0 at rotationAngle + 90° (PlanetaryFrame node); checked against JNSQ's 00:00 = KSC midnight
@@ -559,7 +565,7 @@ $('tUT').addEventListener('change',()=>{const v=parseFloat($('tUT').value.replac
 
 function bodyOptions(sel,val){sel.innerHTML=ORDER.map(b=>`<option value="${esc(b.key)}">${'  '.repeat(b.depth)}${esc(dispName(b.key))}</option>`).join('');if(val&&BODY[val])sel.value=val}
 function sysNote(){const c=CAL.kron;
- $('kscNote').textContent=tr('sysnote',PRE.name[LANG],HOME.key,km(HOME.R),HOME.rot.toLocaleString(LOC()),KSC.lon)+(c?tr('kronnote',c.day.toFixed(1),(c.year/c.day).toFixed(2),c.off):'')+tr('ref');
+ $('kscNote').textContent=tr('sysnote',PRE.name[LANG],HOME.key,km(HOME.R),HOME.rot.toLocaleString(LOC()),KSC.lon)+(c?tr('kronnote',c.day.toFixed(1),(c.year/c.day).toFixed(2),c.off):'')+tr('ref')+(PRE.ecliptic?tr('ecl'):'');
  $('srcNote').textContent=tr('src')+PRE.src;
  $('cal').querySelector('[value=kron]').disabled=!CAL.kron;$('cal').querySelector('[value=real]').disabled=!PRE.real;
  $('hsub').textContent=tr('sub',PRE.name[LANG]);
@@ -759,12 +765,13 @@ function sphere(c,R,rot,cl){
  const rs=C.F*Math.tan(Math.asin(R/D));
  if(rs<3.5){marker(c,cl,3.5);return 3.5}
  const front=new Path2D(),back=new Path2D(),lim=R*R*0.99;
+ const AX=xf([1,0,0]),AY=xf([0,1,0]),AZ=xf([0,0,1]),P3=(x,y,z)=>add(c,add(add(mul(AX,x),mul(AY,y)),mul(AZ,z)));
  const circ=fn=>{let prev=fn(0);for(let k=1;k<=72;k++){const cur=fn(k/72*TAU);seg(dot(sub(mul(add(prev,cur),.5),c),cc)>lim?front:back,prev,cur);prev=cur}};
- for(const la of [-60,-30,0,30,60]){const cl_=Math.cos(la*D2R)*R,sl=Math.sin(la*D2R)*R;circ(a=>add(c,[cl_*Math.cos(a),cl_*Math.sin(a),sl]))}
- for(let L=0;L<180;L+=30){const g=(rot+L)*D2R,cg=Math.cos(g),sg=Math.sin(g);circ(a=>add(c,[R*Math.cos(a)*cg,R*Math.cos(a)*sg,R*Math.sin(a)]))}
+ for(const la of [-60,-30,0,30,60]){const cl_=Math.cos(la*D2R)*R,sl=Math.sin(la*D2R)*R;circ(a=>P3(cl_*Math.cos(a),cl_*Math.sin(a),sl))}
+ for(let L=0;L<180;L+=30){const g=(rot+L)*D2R,cg=Math.cos(g),sg=Math.sin(g);circ(a=>P3(R*Math.cos(a)*cg,R*Math.cos(a)*sg,R*Math.sin(a)))}
  stroke(back,cl,1,.16);stroke(front,cl,1,.7);
  const s=scr(toCam(c));ctx.save();ctx.beginPath();ctx.arc(s[0],s[1],rs,0,TAU);ctx.strokeStyle=cl;ctx.lineWidth=1.4;ctx.globalAlpha=.9;ctx.stroke();ctx.restore();
- const np=add(c,[0,0,R*1.25]),sp=add(c,[0,0,-R*1.25]),pp=new Path2D();seg(pp,add(c,[0,0,R]),np);seg(pp,add(c,[0,0,-R]),sp);stroke(pp,cl,1,.6);
+ const np=P3(0,0,R*1.25),sp=P3(0,0,-R*1.25),pp=new Path2D();seg(pp,P3(0,0,R),np);seg(pp,P3(0,0,-R),sp);stroke(pp,cl,1,.6);
  return rs;
 }
 function niceStep(raw){const p=10**Math.floor(Math.log10(raw)),m=raw/p;return (m<2?1:m<5?2:5)*p}
@@ -803,23 +810,25 @@ function draw(){
   const ap=b.a*(1+b.e);
   if(offscreen(pp,ap,w,h))continue;  // whole orbit outside the view: nothing of it (or its moons) can be seen
   const c=col(b.key),st=relState(b,t),pos=bodyPos(b.key,t);
-  stroke(pline(orbitPts(b,b.B,pp,nu2E(st.nu,b.e)),true),c,1.2,b.depth>1?.6:.75);
+  // an orbit much larger than the view only crosses it as a stray line: fade it out (the focus body's own stays faint)
+  const q=b.a/cam.dist,fade=q<=15?1:q>=45?0:(45-q)/30,fa=fkey(S.focus)===b.key?Math.max(fade,.35):fade;
+  if(fa>0)stroke(pline(orbitPts(b,b.BD,pp,nu2E(st.nu,b.e)),true),c,1.2,(b.depth>1?.6:.75)*fa);
   const home=b===HOME,rot=home?rotDeg(t):0;
   if(b.atm)ring(pos,b.R+b.atm,c,.6,[3,4]);
   const rs=sphere(pos,b.R,rot,c);
-  if(home&&rs>8){const pm=[];for(let a=-90;a<=90;a+=5){const la=a*D2R,g=rot*D2R;pm.push(add(pos,[b.R*Math.cos(la)*Math.cos(g),b.R*Math.cos(la)*Math.sin(g),b.R*Math.sin(la)]))}
+  if(home&&rs>8){const pm=[];for(let a=-90;a<=90;a+=5){const la=a*D2R,g=rot*D2R;pm.push(add(pos,xf([b.R*Math.cos(la)*Math.cos(g),b.R*Math.cos(la)*Math.sin(g),b.R*Math.sin(la)])))}
    const vis=dot(sub(pm[18],pos),sub(C.pos,pm[18]))>0;stroke(pline(pm,false),c,2.2,vis?.95:.3)}
   if(S.show.soi){const sp=pxAt(pos,b.soi);if(sp>6&&sp<3*Math.max(w,h))ring(pos,b.soi,c,.45,[2,6])}
   if(opx>=30||fkey(S.focus)===b.key)label(pos,dispName(b.key),c,Math.max(rs,4)*.72+5,-Math.max(rs,4)*.72-5);
   // AN/DN of inclined home moons
-  if(b.parent===HOME.key&&b.i>=1&&opx>=60){const an=add(pp,perif(b,-b.w*D2R,b.B)),dn=add(pp,perif(b,Math.PI-b.w*D2R,b.B));
+  if(b.parent===HOME.key&&b.i>=1&&opx>=60){const an=add(pp,perif(b,-b.w*D2R,b.BD)),dn=add(pp,perif(b,Math.PI-b.w*D2R,b.BD));
    const ln=new Path2D();seg(ln,an,dn);stroke(ln,c,1,.35,[4,6]);marker(an,c,3);marker(dn,c,3);label(an,b.key+' AN',c);label(dn,b.key+' DN',c)}
-  if(home&&S.show.ksc){const kp=add(pos,kscPos(t,b.R)),vis=dot(sub(kp,pos),sub(C.pos,kp))>0,ks=proj(kp);
+  if(home&&S.show.ksc){const kp=add(pos,xf(kscPos(t,b.R))),vis=dot(sub(kp,pos),sub(C.pos,kp))>0,ks=proj(kp);
    if(ks&&rs>6){ctx.save();ctx.globalAlpha=vis?1:.35;ctx.fillStyle=P.ksc;ctx.fillRect(ks[0]-3.5,ks[1]-3.5,7,7);if(S.show.lab)ctx.fillText('KSC',ks[0]+7,ks[1]+12);ctx.restore()}}
  }
  // mission orbits
  for(const o of S.orbits){if(!o.on||!BODY[o.body]||!shown.has(o.body))continue;
-  const el=elOf(o),B=basis(el),c=bodyPos(o.body,t),opx=pxAt(c,el.a);if(opx<4)continue;
+  const el=elOf(o),B=xfB(basis(el)),c=bodyPos(o.body,t),opx=pxAt(c,el.a);if(opx<4)continue;
   if(offscreen(c,el.ra,w,h))continue;
   stroke(pline(orbitPts(el,B,c),true),o.color,2,.95);
   const big=opx>=40,pe=add(c,perif(el,0,B));marker(pe,o.color);if(big)label(pe,'Pe '+km(o.pe),o.color);
