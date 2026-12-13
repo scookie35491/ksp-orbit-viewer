@@ -199,13 +199,13 @@ input,select{background:var(--zone);border:1px solid var(--line);border-radius:6
 </style>
 <script>
 {
-const VERSION='0.3.0';
+const VERSION='0.3.1';
 const D2R=Math.PI/180, TAU=Math.PI*2;
 
 // ===== i18n =====
 const FLAGS={
- ko:'<svg class="flag" viewBox="0 0 36 24" aria-hidden="true"><rect width="36" height="24" fill="#fff"/><g transform="translate(18 12) rotate(33.7)"><circle r="6" fill="#0047a0"/><path d="M-6 0A6 6 0 0 1 6 0A3 3 0 0 0 0 0A3 3 0 0 1-6 0z" fill="#cd2e3a"/></g><g fill="#000"><g transform="translate(18 12) rotate(-56.3) translate(0 -10.5)"><rect x="-3" y="-1.6" width="6" height=".9"/><rect x="-3" y="-.45" width="6" height=".9"/><rect x="-3" y=".7" width="6" height=".9"/></g><g transform="translate(18 12) rotate(56.3) translate(0 -10.5)"><rect x="-3" y="-1.6" width="2.6" height=".9"/><rect x=".4" y="-1.6" width="2.6" height=".9"/><rect x="-3" y="-.45" width="6" height=".9"/><rect x="-3" y=".7" width="2.6" height=".9"/><rect x=".4" y=".7" width="2.6" height=".9"/></g><g transform="translate(18 12) rotate(123.7) translate(0 -10.5)"><rect x="-3" y="-1.6" width="2.6" height=".9"/><rect x=".4" y="-1.6" width="2.6" height=".9"/><rect x="-3" y="-.45" width="2.6" height=".9"/><rect x=".4" y="-.45" width="2.6" height=".9"/><rect x="-3" y=".7" width="2.6" height=".9"/><rect x=".4" y=".7" width="2.6" height=".9"/></g><g transform="translate(18 12) rotate(-123.7) translate(0 -10.5)"><rect x="-3" y="-1.6" width="6" height=".9"/><rect x="-3" y="-.45" width="2.6" height=".9"/><rect x=".4" y="-.45" width="2.6" height=".9"/><rect x="-3" y=".7" width="6" height=".9"/></g></g></svg>',
- en:'<svg class="flag" viewBox="0 0 38 20" preserveAspectRatio="none" aria-hidden="true"><rect width="38" height="20" fill="#fff"/><g fill="#b22234"><rect y="0" width="38" height="1.54"/><rect y="3.08" width="38" height="1.54"/><rect y="6.15" width="38" height="1.54"/><rect y="9.23" width="38" height="1.54"/><rect y="12.3" width="38" height="1.54"/><rect y="15.4" width="38" height="1.54"/><rect y="18.46" width="38" height="1.54"/></g><rect width="15.2" height="10.77" fill="#3c3b6e"/><g fill="#fff"><circle cx="2.5" cy="2" r=".6"/><circle cx="6" cy="2" r=".6"/><circle cx="9.5" cy="2" r=".6"/><circle cx="13" cy="2" r=".6"/><circle cx="4.2" cy="4.2" r=".6"/><circle cx="7.7" cy="4.2" r=".6"/><circle cx="11.2" cy="4.2" r=".6"/><circle cx="2.5" cy="6.4" r=".6"/><circle cx="6" cy="6.4" r=".6"/><circle cx="9.5" cy="6.4" r=".6"/><circle cx="13" cy="6.4" r=".6"/><circle cx="4.2" cy="8.6" r=".6"/><circle cx="7.7" cy="8.6" r=".6"/><circle cx="11.2" cy="8.6" r=".6"/></g></svg>'};
+ ko:'<img class="flag" alt="" width="36" height="24" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzNiAyNCI+PHJlY3Qgd2lkdGg9IjM2IiBoZWlnaHQ9IjI0IiBmaWxsPSIjZmZmIi8+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMTggMTIpIHJvdGF0ZSgzMy43KSI+PGNpcmNsZSByPSI2IiBmaWxsPSIjMDA0N2EwIi8+PHBhdGggZD0iTS02IDBBNiA2IDAgMCAxIDYgMEEzIDMgMCAwIDAgMCAwQTMgMyAwIDAgMS02IDB6IiBmaWxsPSIjY2QyZTNhIi8+PC9nPjxnIGZpbGw9IiMwMDAiPjxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKDE4IDEyKSByb3RhdGUoLTU2LjMpIHRyYW5zbGF0ZSgwIC0xMC41KSI+PHJlY3QgeD0iLTMiIHk9Ii0xLjYiIHdpZHRoPSI2IiBoZWlnaHQ9Ii45Ii8+PHJlY3QgeD0iLTMiIHk9Ii0uNDUiIHdpZHRoPSI2IiBoZWlnaHQ9Ii45Ii8+PHJlY3QgeD0iLTMiIHk9Ii43IiB3aWR0aD0iNiIgaGVpZ2h0PSIuOSIvPjwvZz48ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSgxOCAxMikgcm90YXRlKDU2LjMpIHRyYW5zbGF0ZSgwIC0xMC41KSI+PHJlY3QgeD0iLTMiIHk9Ii0xLjYiIHdpZHRoPSIyLjYiIGhlaWdodD0iLjkiLz48cmVjdCB4PSIuNCIgeT0iLTEuNiIgd2lkdGg9IjIuNiIgaGVpZ2h0PSIuOSIvPjxyZWN0IHg9Ii0zIiB5PSItLjQ1IiB3aWR0aD0iNiIgaGVpZ2h0PSIuOSIvPjxyZWN0IHg9Ii0zIiB5PSIuNyIgd2lkdGg9IjIuNiIgaGVpZ2h0PSIuOSIvPjxyZWN0IHg9Ii40IiB5PSIuNyIgd2lkdGg9IjIuNiIgaGVpZ2h0PSIuOSIvPjwvZz48ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSgxOCAxMikgcm90YXRlKDEyMy43KSB0cmFuc2xhdGUoMCAtMTAuNSkiPjxyZWN0IHg9Ii0zIiB5PSItMS42IiB3aWR0aD0iMi42IiBoZWlnaHQ9Ii45Ii8+PHJlY3QgeD0iLjQiIHk9Ii0xLjYiIHdpZHRoPSIyLjYiIGhlaWdodD0iLjkiLz48cmVjdCB4PSItMyIgeT0iLS40NSIgd2lkdGg9IjIuNiIgaGVpZ2h0PSIuOSIvPjxyZWN0IHg9Ii40IiB5PSItLjQ1IiB3aWR0aD0iMi42IiBoZWlnaHQ9Ii45Ii8+PHJlY3QgeD0iLTMiIHk9Ii43IiB3aWR0aD0iMi42IiBoZWlnaHQ9Ii45Ii8+PHJlY3QgeD0iLjQiIHk9Ii43IiB3aWR0aD0iMi42IiBoZWlnaHQ9Ii45Ii8+PC9nPjxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKDE4IDEyKSByb3RhdGUoLTEyMy43KSB0cmFuc2xhdGUoMCAtMTAuNSkiPjxyZWN0IHg9Ii0zIiB5PSItMS42IiB3aWR0aD0iNiIgaGVpZ2h0PSIuOSIvPjxyZWN0IHg9Ii0zIiB5PSItLjQ1IiB3aWR0aD0iMi42IiBoZWlnaHQ9Ii45Ii8+PHJlY3QgeD0iLjQiIHk9Ii0uNDUiIHdpZHRoPSIyLjYiIGhlaWdodD0iLjkiLz48cmVjdCB4PSItMyIgeT0iLjciIHdpZHRoPSI2IiBoZWlnaHQ9Ii45Ii8+PC9nPjwvZz48L3N2Zz4=">',
+ en:'<img class="flag" alt="" width="36" height="24" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzOCAyMCIgcHJlc2VydmVBc3BlY3RSYXRpbz0ibm9uZSI+PHJlY3Qgd2lkdGg9IjM4IiBoZWlnaHQ9IjIwIiBmaWxsPSIjZmZmIi8+PGcgZmlsbD0iI2IyMjIzNCI+PHJlY3QgeT0iMCIgd2lkdGg9IjM4IiBoZWlnaHQ9IjEuNTQiLz48cmVjdCB5PSIzLjA4IiB3aWR0aD0iMzgiIGhlaWdodD0iMS41NCIvPjxyZWN0IHk9IjYuMTUiIHdpZHRoPSIzOCIgaGVpZ2h0PSIxLjU0Ii8+PHJlY3QgeT0iOS4yMyIgd2lkdGg9IjM4IiBoZWlnaHQ9IjEuNTQiLz48cmVjdCB5PSIxMi4zIiB3aWR0aD0iMzgiIGhlaWdodD0iMS41NCIvPjxyZWN0IHk9IjE1LjQiIHdpZHRoPSIzOCIgaGVpZ2h0PSIxLjU0Ii8+PHJlY3QgeT0iMTguNDYiIHdpZHRoPSIzOCIgaGVpZ2h0PSIxLjU0Ii8+PC9nPjxyZWN0IHdpZHRoPSIxNS4yIiBoZWlnaHQ9IjEwLjc3IiBmaWxsPSIjM2MzYjZlIi8+PGcgZmlsbD0iI2ZmZiI+PGNpcmNsZSBjeD0iMi41IiBjeT0iMiIgcj0iLjYiLz48Y2lyY2xlIGN4PSI2IiBjeT0iMiIgcj0iLjYiLz48Y2lyY2xlIGN4PSI5LjUiIGN5PSIyIiByPSIuNiIvPjxjaXJjbGUgY3g9IjEzIiBjeT0iMiIgcj0iLjYiLz48Y2lyY2xlIGN4PSI0LjIiIGN5PSI0LjIiIHI9Ii42Ii8+PGNpcmNsZSBjeD0iNy43IiBjeT0iNC4yIiByPSIuNiIvPjxjaXJjbGUgY3g9IjExLjIiIGN5PSI0LjIiIHI9Ii42Ii8+PGNpcmNsZSBjeD0iMi41IiBjeT0iNi40IiByPSIuNiIvPjxjaXJjbGUgY3g9IjYiIGN5PSI2LjQiIHI9Ii42Ii8+PGNpcmNsZSBjeD0iOS41IiBjeT0iNi40IiByPSIuNiIvPjxjaXJjbGUgY3g9IjEzIiBjeT0iNi40IiByPSIuNiIvPjxjaXJjbGUgY3g9IjQuMiIgY3k9IjguNiIgcj0iLjYiLz48Y2lyY2xlIGN4PSI3LjciIGN5PSI4LjYiIHI9Ii42Ii8+PGNpcmNsZSBjeD0iMTEuMiIgY3k9IjguNiIgcj0iLjYiLz48L2c+PC9zdmc+">'};
 const LANGS={ko:'한국어',en:'English'};
 const gye=b=>b==='태양'?'태양계':`${b} 계`;
 const I18N={
@@ -508,11 +508,16 @@ const nu2E=(nu,e)=>2*Math.atan2(Math.sqrt(1-e)*Math.sin(nu/2),Math.sqrt(1+e)*Mat
 // Orbit polyline: even steps in eccentric anomaly plus geometrically finer steps around E0 (the body), so the
 // chord error near the body stays far below its radius even for planet orbits seen from close by.
 const ORB_N=160,DENSE=(()=>{const d=[];for(let x=TAU/ORB_N;x>1e-7;x/=1.6)d.push(x);return d})();
+// the even grid is cached per orbit (keyed by its basis object); only the dense run around the body is computed each frame
+const gridC=new WeakMap();
+function orbitGrid(el,B){let g=gridC.get(B);if(!g||g.a!==el.a||g.e!==el.e){g={a:el.a,e:el.e,p:[]};for(let k=0;k<ORB_N;k++)g.p.push(perE(el,k/ORB_N*TAU,B));gridC.set(B,g)}return g.p}
 function orbitPts(el,B,c,E0){
- const Es=[];
- if(E0===undefined){for(let k=0;k<ORB_N;k++)Es.push(k/ORB_N*TAU)}
- else{const h=TAU/ORB_N;for(let k=1;k<ORB_N;k++)Es.push(E0+k*h);for(const d of DENSE)Es.push(E0+TAU-d);Es.push(E0+TAU);for(let k=DENSE.length-1;k>=0;k--)Es.push(E0+TAU+DENSE[k]);}
- return Es.map(E=>add(c,perE(el,E,B)));
+ const g=orbitGrid(el,B),out=[];
+ if(E0===undefined){for(const p of g)out.push(add(c,p));return out}
+ const h=TAU/ORB_N,e0=((E0%TAU)+TAU)%TAU,k0=Math.floor(e0/h)+1;
+ for(let k=0;k<ORB_N;k++){const j=(k0+k)%ORB_N,d=((j*h-e0)%TAU+TAU)%TAU;if(d>DENSE[0]&&d<TAU-DENSE[0])out.push(add(c,g[j]))}
+ for(const d of DENSE)out.push(add(c,perE(el,E0-d,B)));out.push(add(c,perE(el,E0,B)));for(let k=DENSE.length-1;k>=0;k--)out.push(add(c,perE(el,E0+DENSE[k],B)));
+ return out;
 }
 let posT=NaN;const posC=new Map();
 function bodyPos(k,t){
@@ -581,7 +586,7 @@ function save(){clearTimeout(saveT);saveT=setTimeout(()=>{try{localStorage.setIt
 
 // ===== DOM =====
 const $=id=>document.getElementById(id);
-const cv=$('cv'),ctx=cv.getContext('2d');
+const cv=$('cv'),ctx=cv.getContext('2d',{alpha:false});
 let dirty=true;
 const tin={Y:$('tY'),D:$('tD'),h:$('th'),m:$('tm'),s:$('ts')};
 
@@ -895,7 +900,7 @@ function sphere(c,R,rot,cl){
  if(rs<3.5){marker(c,cl,3.5);return 3.5}
  const front=new Path2D(),back=new Path2D(),lim=R*R*0.99;
  const AX=xf([1,0,0]),AY=xf([0,1,0]),AZ=xf([0,0,1]),P3=(x,y,z)=>add(c,add(add(mul(AX,x),mul(AY,y)),mul(AZ,z)));
- const circ=fn=>{let prev=fn(0);for(let k=1;k<=72;k++){const cur=fn(k/72*TAU);seg(dot(sub(mul(add(prev,cur),.5),c),cc)>lim?front:back,prev,cur);prev=cur}};
+ const NS=rs<25?24:rs<90?40:72,circ=fn=>{let prev=fn(0);for(let k=1;k<=NS;k++){const cur=fn(k/NS*TAU);seg(dot(sub(mul(add(prev,cur),.5),c),cc)>lim?front:back,prev,cur);prev=cur}};
  for(const la of [-60,-30,0,30,60]){const cl_=Math.cos(la*D2R)*R,sl=Math.sin(la*D2R)*R;circ(a=>P3(cl_*Math.cos(a),cl_*Math.sin(a),sl))}
  for(let L=0;L<180;L+=30){const g=(rot+L)*D2R,cg=Math.cos(g),sg=Math.sin(g);circ(a=>P3(R*Math.cos(a)*cg,R*Math.cos(a)*sg,R*Math.sin(a)))}
  stroke(back,cl,1,.16);stroke(front,cl,1,.7);
