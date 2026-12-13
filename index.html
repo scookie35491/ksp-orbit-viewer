@@ -199,7 +199,7 @@ input,select{background:var(--zone);border:1px solid var(--line);border-radius:6
 </style>
 <script>
 {
-const VERSION='0.3.1';
+const VERSION='0.3.2';
 const D2R=Math.PI/180, TAU=Math.PI*2;
 
 // ===== i18n =====
@@ -871,7 +871,10 @@ const proj=p=>{const c=toCam(p);return c[2]>C.near?scr(c):null};
 const pxAt=(p,L)=>{const d=len(sub(p,C.pos));return d<=L?Infinity:C.F*L/d};
 // true when a sphere of radius L around p is certainly outside the viewport
 function offscreen(p,L,w,h){const c=toCam(p);if(c[2]<=L)return false;const s=scr(c),r=C.F*L/(c[2]-L);return s[0]+r<0||s[0]-r>w||s[1]+r<0||s[1]-r>h}
-const out2=(A,B)=>{const m=40;return (A[0]<-m&&B[0]<-m)||(A[1]<-m&&B[1]<-m)||(A[0]>C.w+m&&B[0]>C.w+m)||(A[1]>C.h+m&&B[1]>C.h+m)};
+// clip a screen segment to the viewport (+margin): huge off-screen spans, dashed ones above all, are what makes zoomed-in views slow to rasterize
+function clipS(A,B){const m=40,x0=-m,y0=-m,x1=C.w+m,y1=C.h+m,dx=B[0]-A[0],dy=B[1]-A[1];let t0=0,t1=1;
+ for(const [p,q] of [[-dx,A[0]-x0],[dx,x1-A[0]],[-dy,A[1]-y0],[dy,y1-A[1]]]){if(p===0){if(q<0)return null}else{const r=q/p;if(p<0){if(r>t1)return null;if(r>t0)t0=r}else{if(r<t0)return null;if(r<t1)t1=r}}}
+ return [t0,t1,[A[0]+t0*dx,A[1]+t0*dy],[A[0]+t1*dx,A[1]+t1*dy]]}
 function pline(pts,closed){
  const p=new Path2D(),cs=pts.map(toCam),n=cs.length,lim=closed?n:n-1;let down=false;
  for(let k=0;k<lim;k++){
@@ -880,19 +883,24 @@ function pline(pts,closed){
   if(!ai){a=lerp(a,b,(C.near-a[2])/(b[2]-a[2]));down=false}
   const bb=bi?b:lerp(a,b,(C.near-a[2])/(b[2]-a[2]));
   const A=scr(a),B=scr(bb);
-  if(out2(A,B)){down=false;continue}   // segment entirely off one side of the view: skip it
-  if(!down)p.moveTo(A[0],A[1]);p.lineTo(B[0],B[1]);down=bi;
+  const k2=clipS(A,B);if(!k2){down=false;continue}
+  if(!down||k2[0]>0)p.moveTo(k2[2][0],k2[2][1]);p.lineTo(k2[3][0],k2[3][1]);down=bi&&k2[1]===1;
  }
  return p;
 }
 function seg(path,a3,b3){let a=toCam(a3),b=toCam(b3);if(a[2]<C.near&&b[2]<C.near)return;
  if(a[2]<C.near)a=lerp(a,b,(C.near-a[2])/(b[2]-a[2]));else if(b[2]<C.near)b=lerp(a,b,(C.near-a[2])/(b[2]-a[2]));
- const A=scr(a),B=scr(b);if(out2(A,B))return;path.moveTo(A[0],A[1]);path.lineTo(B[0],B[1])}
+ const k2=clipS(scr(a),scr(b));if(!k2)return;path.moveTo(k2[2][0],k2[2][1]);path.lineTo(k2[3][0],k2[3][1])}
 function stroke(p,c,w,alpha,dash){ctx.save();ctx.strokeStyle=c;ctx.lineWidth=w;ctx.globalAlpha=alpha;if(dash)ctx.setLineDash(dash);ctx.stroke(p);ctx.restore()}
 function label(p3,txt,c,dx=8,dy=-6){if(!S.show.lab)return;const s=proj(p3);if(!s)return;ctx.fillStyle=c;ctx.fillText(txt,s[0]+dx,s[1]+dy)}
 function marker(p3,c,r=3.5){const s=proj(p3);if(!s)return;ctx.beginPath();ctx.arc(s[0],s[1],r,0,TAU);ctx.fillStyle=c;ctx.fill()}
 function ring(c,R,cl,alpha,dash){const z=toCam(c)[2];if(z<=C.near)return;const s=scr(toCam(c)),r=C.F*R/z;if(r<2||r>6*Math.max(C.w,C.h))return;
- ctx.save();ctx.beginPath();ctx.arc(s[0],s[1],r,0,TAU);ctx.strokeStyle=cl;ctx.globalAlpha=alpha;ctx.lineWidth=1;if(dash)ctx.setLineDash(dash);ctx.stroke();ctx.restore()}
+ ctx.save();ctx.beginPath();
+ if(r<Math.max(C.w,C.h)/2)ctx.arc(s[0],s[1],r,0,TAU);
+ else{const n=Math.min(2000,Math.ceil(TAU/Math.sqrt(4/r)));let prev=[s[0]+r,s[1]],down=false;   // big circle: only the visible arcs
+  for(let k=1;k<=n;k++){const a=k/n*TAU,cur=[s[0]+r*Math.cos(a),s[1]+r*Math.sin(a)],k2=clipS(prev,cur);
+   if(k2){if(!down||k2[0]>0)ctx.moveTo(k2[2][0],k2[2][1]);ctx.lineTo(k2[3][0],k2[3][1]);down=k2[1]===1}else down=false;prev=cur}}
+ ctx.strokeStyle=cl;ctx.globalAlpha=alpha;ctx.lineWidth=1;if(dash)ctx.setLineDash(dash);ctx.stroke();ctx.restore()}
 function sphere(c,R,rot,cl){
  const cc=sub(C.pos,c),D=len(cc);if(D<=R)return 0;
  const z=toCam(c)[2];if(z<=C.near)return 0;
@@ -904,7 +912,7 @@ function sphere(c,R,rot,cl){
  for(const la of [-60,-30,0,30,60]){const cl_=Math.cos(la*D2R)*R,sl=Math.sin(la*D2R)*R;circ(a=>P3(cl_*Math.cos(a),cl_*Math.sin(a),sl))}
  for(let L=0;L<180;L+=30){const g=(rot+L)*D2R,cg=Math.cos(g),sg=Math.sin(g);circ(a=>P3(R*Math.cos(a)*cg,R*Math.cos(a)*sg,R*Math.sin(a)))}
  stroke(back,cl,1,.16);stroke(front,cl,1,.7);
- const s=scr(toCam(c));ctx.save();ctx.beginPath();ctx.arc(s[0],s[1],rs,0,TAU);ctx.strokeStyle=cl;ctx.lineWidth=1.4;ctx.globalAlpha=.9;ctx.stroke();ctx.restore();
+ const s=scr(toCam(c));ctx.save();ctx.beginPath();if(rs<4*Math.max(C.w,C.h))ctx.arc(s[0],s[1],rs,0,TAU);ctx.strokeStyle=cl;ctx.lineWidth=1.4;ctx.globalAlpha=.9;ctx.stroke();ctx.restore();
  const np=P3(0,0,R*1.25),sp=P3(0,0,-R*1.25),pp=new Path2D();seg(pp,P3(0,0,R),np);seg(pp,P3(0,0,-R),sp);stroke(pp,cl,1,.6);
  return rs;
 }
