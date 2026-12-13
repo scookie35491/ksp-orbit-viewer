@@ -87,6 +87,21 @@ async def main():
             if k == "opmmpe":
                 await pg.screenshot(path=str(ROOT / "tests" / "out_opmmpe.png"))
 
+        # Hohmann maneuver: JNSQ 1x, 100 km circular LKO -> Mun, first burn ~932 m/s
+        await pg.fill("#oName", "LKO 100")
+        await pg.select_option("#oBody", "Kerbin")
+        for f, v in [("#oA", "100000"), ("#oB", "100000"), ("#oI", "0"), ("#oO", "0"), ("#oW", "0")]:
+            await pg.fill(f, v)
+        await pg.click("#oAdd")
+        await pg.select_option("#mFrom", label="LKO 100 (Kerbin)")
+        await pg.select_option("#mTo", "b:Mun")
+        await pg.wait_for_timeout(50)
+        m = re.search(r"1차 점화[^\n]*?\s*([\d,.]+) m/s", await pg.inner_text("#manOut"))
+        if not m:
+            fails.append("maneuver dv1 not found")
+        elif not 900 <= float(m.group(1).replace(",", "")) <= 960:
+            fails.append(f"maneuver dv1 {m.group(1)} m/s out of range")
+
         # language switch
         await pg.click("#langBtn")
         await pg.click("button[data-lang=en]")

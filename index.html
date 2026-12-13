@@ -148,6 +148,26 @@ input,select{background:var(--zone);border:1px solid var(--line);border-radius:6
 <div id="orbList"></div>
 <p class="note" data-i="n_orb"></p>
 </section>
+<style>
+#manOut{margin-top:8px}
+#manOut .kv{margin-top:4px}
+#manOut .big{font-weight:600}
+.manAct{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+.manAct button{background:transparent;border:1px solid var(--line);border-radius:5px;padding:2px 10px;min-height:34px;cursor:pointer;font-size:13px}
+</style>
+<section>
+<h2 data-i="h_man">메뉴버 · 호만 전이</h2>
+<div class="row c2">
+ <label class="f"><span data-i="l_from">출발 궤도</span><select id="mFrom"></select></label>
+ <label class="f"><span data-i="l_to">목표</span><select id="mTo"></select></label>
+</div>
+<div class="row c2" id="mAltRow">
+ <label class="f"><span data-i="l_arr">도착 궤도 고도 (km)</span><input id="mAlt" type="text" inputmode="decimal"></label>
+ <label class="f"><span data-i="l_show">지도 표시</span><select id="mShow"><option value="1" data-i="o_on"></option><option value="0" data-i="o_off"></option></select></label>
+</div>
+<div id="manOut" aria-live="polite"></div>
+<p class="note" data-i="n_man"></p>
+</section>
 <section>
 <h2 data-i="h_show">표시</h2>
 <div class="chk">
@@ -179,7 +199,7 @@ input,select{background:var(--zone);border:1px solid var(--line);border-radius:6
 </style>
 <script>
 {
-const VERSION='0.2.2';
+const VERSION='0.3.0';
 const D2R=Math.PI/180, TAU=Math.PI*2;
 
 // ===== i18n =====
@@ -206,6 +226,13 @@ const I18N={
   per:'주기',sma:'장반경',moving:b=>`${b} 주위 궤도 — 위치는 ${b}를 따라 움직입니다`,eq_any:a=>`적도 궤도: 언제든 방위각 ${a}°로 발사`,
   next_win:'다음 발사 창',win_note:'(KSC가 궤도면 통과, 실제로는 몇 분 일찍)',az:'방위각',go:'이 시각으로',b_focus:'보기',b_edit:'편집',b_del:'삭제',
   h_show:'표시',s_grid:'그리드',s_lab:'라벨',
+  h_man:'메뉴버 · 호만 전이',l_from:'출발 궤도',l_to:'목표',l_arr:'도착 궤도 고도 (km)',l_show:'지도 표시',o_on:'켜기',o_off:'끄기',
+  g_orb:b=>`${b} 주위 다른 궤도`,g_moon:b=>`${b}의 위성`,g_sib:b=>`${b}를 함께 도는 천체`,m_none:'먼저 미션 궤도를 추가하세요.',m_noto:'고를 수 있는 목표가 없습니다.',
+  dv1:'1차 점화 (출발)',dv2:'2차 점화 (도착 원궤도화)',dvc:'2차 점화 (포획, 원궤도)',dvt:'합계 Δv',ttime:'전이 시간',phase:'필요 위상각',phase_h:'목표가 출발점보다 앞선 각도(공전 방향)',
+  cur_phase:'현재 위상각',next_win:'다음 전이 창',eject:'탈출 각도',eject_h:o=>o?'행성 진행 방향에서 뒤로 잰 각도':'행성 역행 방향에서 뒤로 잰 각도',vinf:'탈출 초과속도 v∞',
+  plane:(d,v)=>`궤도면 차이 ${d}° — 경사 변경에 약 ${v} m/s 추가(전이 궤도의 느린 끝에서)`,assume:'원궤도·같은 평면을 가정한 값입니다.',go_win:'창 시각으로',view_tr:'전이 궤도 보기',
+  burn1:'점화 1',burn2:'점화 2',arrive:'도착',
+  n_man:'출발 궤도는 장반경을 반지름으로 하는 원궤도로 봅니다. 위성으로 갈 때 위상각은 맵 뷰에서 목표가 우주선보다 앞선 각도입니다. 행성 간 전이는 패치드 코닉 근사이며, 지도에는 지금 출발했을 때(또는 다음 창에서) 전이 궤도를 그립니다.',
   sysnote:(p,h,R,rot,lon)=>`${p}: ${h} 반지름 ${R}, 자전 ${rot}초, KSC 경도 ${lon}°.`,kronnote:(d,y,o)=>` Kronometer 하루 ${d}초, 1년 ${y}일, 시계 오프셋 ${o}초.`,ref:' KSC 위치와 발사 창은 참고용입니다.',ecl:' 화면은 지구 공전면(황도)을 수평으로 그리므로 자전축이 약 23.4° 기울어 보입니다. KSP에서는 모든 천체의 자전축이 지구와 평행합니다. 경도·위도 읽기값은 지구 적도 기준입니다.',
   src:'데이터 출처: ',ref_dir:'0° 기준 방향',
   f_root:r=>`${gye(r)} 전체`,f_sys:h=>gye(h),f_pick:'천체 선택',help:'드래그: 회전 · 휠/핀치: 확대·축소',cv:'3D 궤도 뷰',
@@ -227,6 +254,13 @@ const I18N={
   per:'period',sma:'SMA',moving:b=>`Orbit around ${b} — moves with ${b}`,eq_any:a=>`Equatorial orbit: launch any time at heading ${a}°`,
   next_win:'Next launch windows',win_note:'(KSC crosses the orbital plane; launch a few minutes early)',az:'Heading',go:'Go to time',b_focus:'View',b_edit:'Edit',b_del:'Delete',
   h_show:'Display',s_grid:'Grid',s_lab:'Labels',
+  h_man:'Maneuver · Hohmann transfer',l_from:'From orbit',l_to:'Target',l_arr:'Arrival orbit altitude (km)',l_show:'Show on map',o_on:'On',o_off:'Off',
+  g_orb:b=>`Other orbits around ${b}`,g_moon:b=>`Moons of ${b}`,g_sib:b=>`Bodies orbiting with ${b}`,m_none:'Add a mission orbit first.',m_noto:'No targets available.',
+  dv1:'Burn 1 (departure)',dv2:'Burn 2 (circularize)',dvc:'Burn 2 (capture, circular)',dvt:'Total Δv',ttime:'Transfer time',phase:'Phase angle',phase_h:'how far the target leads the departure point (direction of orbit)',
+  cur_phase:'Current phase angle',next_win:'Next window',eject:'Ejection angle',eject_h:o=>o?'measured back from the planet’s prograde':'measured back from the planet’s retrograde',vinf:'Excess speed v∞',
+  plane:(d,v)=>`Planes differ by ${d}° — plane change about ${v} m/s extra (at the slow end of the transfer)`,assume:'Assumes circular, coplanar orbits.',go_win:'Go to window',view_tr:'View transfer',
+  burn1:'Burn 1',burn2:'Burn 2',arrive:'Arrival',
+  n_man:'The departure orbit is treated as circular with radius equal to its semi-major axis. For moon targets, the phase angle is how far the target leads your craft in map view. Interplanetary transfers use a patched-conic approximation; the map shows the transfer as if leaving now (or at the next window).',
   sysnote:(p,h,R,rot,lon)=>`${p}: ${h} radius ${R}, rotation ${rot} s, KSC longitude ${lon}°.`,kronnote:(d,y,o)=>` Kronometer day ${d} s, year ${y} days, clock offset ${o} s.`,ref:' KSC position and launch windows are approximate.',ecl:' The view keeps Earth’s orbital plane (the ecliptic) level, so spin axes appear tilted about 23.4°; in KSP every body’s axis is parallel to Earth’s. Longitude/latitude readouts use Earth’s equator.',
   src:'Data: ',ref_dir:'0° reference',
   f_root:r=>`${r} system`,f_sys:h=>`${h} system`,f_pick:'Pick a body',help:'Drag: rotate · Wheel/pinch: zoom',cv:'3D orbit view',
@@ -511,7 +545,7 @@ function launchWins(o,t0,count){
 }
 
 // ===== formatting =====
-const S={t:0,cal:'kron',sys:'jnsq1',orbits:[],warp:1000,play:false,focus:'sys',show:{grid:true,soi:true,lab:true,ksc:true},nid:1,lang:null};
+const S={t:0,cal:'kron',sys:'jnsq1',orbits:[],warp:1000,play:false,focus:'sys',show:{grid:true,soi:true,lab:true,ksc:true},nid:1,lang:null,man:{from:null,to:'',alt:'',show:true}};
 const cal=()=>CAL[S.cal]||CAL.kerbin;
 const pad=n=>String(n).padStart(2,'0');
 const sfloor=x=>{const c=Math.ceil(x);return c-x<1e-4?c:Math.floor(x)};
@@ -538,12 +572,12 @@ const compass=a=>tr('compass')[Math.round(a/45)%8];
 // ===== storage =====
 const KEY='kspOrbitViewer.v1';
 const hasStore=(()=>{try{return localStorage.getItem(KEY)!==null}catch(e){return false}})();
-try{const d=JSON.parse(localStorage.getItem(KEY)||'null');if(d){Object.assign(S,{t:+d.t||0,sys:PRESETS[d.sys]?d.sys:'jnsq1',cal:d.sys&&['kerbin','earth','kron','real'].includes(d.cal)?d.cal:'kron',orbits:Array.isArray(d.orbits)?d.orbits:[],warp:+d.warp||1000,nid:+d.nid||1,lang:I18N[d.lang]?d.lang:null});if(d.show)Object.assign(S.show,d.show)}}catch(e){}
+try{const d=JSON.parse(localStorage.getItem(KEY)||'null');if(d){Object.assign(S,{t:+d.t||0,sys:PRESETS[d.sys]?d.sys:'jnsq1',cal:d.sys&&['kerbin','earth','kron','real'].includes(d.cal)?d.cal:'kron',orbits:Array.isArray(d.orbits)?d.orbits:[],warp:+d.warp||1000,nid:+d.nid||1,lang:I18N[d.lang]?d.lang:null});if(d.man&&typeof d.man==='object')Object.assign(S.man,d.man);if(d.show)Object.assign(S.show,d.show)}}catch(e){}
 LANG=S.lang||((navigator.language||'').toLowerCase().startsWith('ko')?'ko':'en');
 if(!S.orbits.length&&!hasStore)S.orbits.push({id:S.nid++,name:tr('ex_name'),body:'Kerbin',ap:1200000,pe:400000,i:35,O:120,w:60,color:COLORS[0],on:true});
 usePreset(S.sys);
 let saveT=0;
-function save(){clearTimeout(saveT);saveT=setTimeout(()=>{try{localStorage.setItem(KEY,JSON.stringify({t:S.t,sys:S.sys,cal:S.cal,orbits:S.orbits,warp:S.warp,show:S.show,nid:S.nid,lang:S.lang}))}catch(e){}},300)}
+function save(){clearTimeout(saveT);saveT=setTimeout(()=>{try{localStorage.setItem(KEY,JSON.stringify({t:S.t,sys:S.sys,cal:S.cal,orbits:S.orbits,warp:S.warp,show:S.show,nid:S.nid,lang:S.lang,man:S.man}))}catch(e){}},300)}
 
 // ===== DOM =====
 const $=id=>document.getElementById(id);
@@ -651,7 +685,7 @@ function renderList(){
 ${info}${w.map(x=>`<div class="wr">${esc(x)}</div>`).join('')}
 <div class="lw" id="lw${o.id}"></div>
 <div class="oa">${B?`<button data-act="focus">${tr('b_focus')}</button>`:''}<button data-act="edit">${tr('b_edit')}</button><button data-act="del">${tr('b_del')}</button></div></div>`}).join('');
- updateWins();
+ updateWins();renderMan();
 }
 function updateWins(){
  for(const o of S.orbits){
@@ -695,9 +729,104 @@ function updateDyn(force){
  $('moonTitle').textContent=tr('moons_of',dispName(pb.key));
  $('moonOut').innerHTML=pb.kids.map(m=>bodyCard(m,t,isH?kl:undefined)).join('')+(isH?`<dl class="kv"><dt>${tr('k_ksc')}</dt><dd>${deg(kl)}</dd></dl>`:'');
  const now=performance.now();
- if(force||now-lastWin>500){updateWins();lastWin=now}
+ if(force||now-lastWin>500){updateWins();updateMan();lastWin=now}
 }
 $('moonOut').addEventListener('click',e=>{const b=e.target.closest('button[data-f]');if(b)setFocus(b.dataset.f)});
+
+// ===== maneuver: Hohmann transfer =====
+// Patched conics with circular, coplanar orbits: the departure orbit's SMA is its radius; bodies use their SMA.
+const fmtV=v=>nf(1).format(v)+' m/s';
+const wrapPi=a=>mod(a+Math.PI,TAU)-Math.PI;
+let MAN=null;
+function hoh(mu,r1,r2){const at=(r1+r2)/2,vp=Math.sqrt(mu*(2/r1-1/at)),va=Math.sqrt(mu*(2/r2-1/at)),v1=Math.sqrt(mu/r1),v2=Math.sqrt(mu/r2);
+ return {at,T:Math.PI*Math.sqrt(at**3/mu),v1,v2,vp,va,dv1:Math.abs(vp-v1),dv2:Math.abs(v2-va)}}
+const capture=(vinf,b,alt)=>{const rp=b.R+alt;return Math.sqrt(vinf*vinf+2*b.mu/rp)-Math.sqrt(b.mu/rp)};
+const defAlt=b=>b.atm?b.atm+Math.max(1e4,Math.round(b.R*0.02/1e3)*1e3):Math.max(1e4,Math.round(b.R*0.1/1e3)*1e3);
+const angBetween=(a,b)=>Math.acos(Math.max(-1,Math.min(1,dot(a,b))));
+function manTargets(o){
+ const B=BODY[o.body],out=[];
+ for(const x of S.orbits)if(x!==o&&x.body===o.body)out.push({v:'o:'+x.id,l:x.name,g:'orb'});
+ for(const k of B.kids)out.push({v:'b:'+k.key,l:dispName(k.key),g:'moon'});
+ if(B.parent)for(const k of BODY[B.parent].kids)if(k!==B)out.push({v:'b:'+k.key,l:dispName(k.key),g:'sib'});
+ return out;
+}
+function renderMan(){
+ const fs=$('mFrom'),ts=$('mTo'),valid=S.orbits.filter(o=>BODY[o.body]);
+ fs.innerHTML=valid.map(o=>`<option value="${o.id}">${esc(o.name)} (${esc(dispName(o.body))})</option>`).join('');
+ $('mShow').value=S.man.show?'1':'0';if(document.activeElement!==$('mAlt'))$('mAlt').value=S.man.alt;
+ if(!valid.length){ts.innerHTML='';MAN=null;$('manOut').innerHTML=`<p class="os">${tr('m_none')}</p>`;dirty=true;return}
+ if(!valid.some(o=>o.id===S.man.from))S.man.from=valid[0].id;
+ fs.value=String(S.man.from);
+ const o=valid.find(x=>x.id===S.man.from),tg=manTargets(o),bn=dispName(o.body);
+ const grp=(g,lab)=>{const xs=tg.filter(x=>x.g===g);return xs.length?`<optgroup label="${esc(lab)}">${xs.map(x=>`<option value="${esc(x.v)}">${esc(x.l)}</option>`).join('')}</optgroup>`:''};
+ ts.innerHTML=grp('moon',tr('g_moon',bn))+grp('sib',tr('g_sib',bn))+grp('orb',tr('g_orb',bn));
+ if(!tg.length){MAN=null;$('manOut').innerHTML=`<p class="os">${tr('m_noto')}</p>`;dirty=true;return}
+ if(!tg.some(x=>x.v===S.man.to))S.man.to=tg[0].v;
+ ts.value=S.man.to;
+ updateMan();
+}
+function phaseAt(P,T,t,W){const p=relState(P,t).pos,s=relState(T,t).pos;return Math.atan2(dot(W,cross(p,s)),dot(p,s))}
+function computeMan(t){
+ const o=S.orbits.find(x=>x.id===S.man.from);if(!o||!BODY[o.body])return null;
+ const i=S.man.to.indexOf(':'),kind=S.man.to.slice(0,i),id=S.man.to.slice(i+1),B=BODY[o.body],el=elOf(o),Bo=basis(el);
+ if(kind==='o'){
+  const o2=S.orbits.find(x=>String(x.id)===id);if(!o2||o2.body!==o.body)return null;
+  const el2=elOf(o2),h=hoh(B.mu,el.a,el2.a),d=angBetween(Bo.W,basis(el2).W);
+  return {type:'orb',o,center:o.body,r1:el.a,r2:el2.a,h,dv1:h.dv1,dv2:h.dv2,T:h.T,W:Bo.W,u:perif(el,0,Bo),plane:d,pc:2*Math.min(h.vp,h.va)*Math.sin(d/2)};
+ }
+ const Tb=BODY[id];if(!Tb)return null;
+ const altIn=num(S.man.alt),alt=S.man.alt!==''&&altIn>=0?altIn*1000:defAlt(Tb);
+ if(Tb.parent===o.body){                       // to a moon of the departure body
+  const h=hoh(B.mu,el.a,Tb.a),vinf=Math.abs(Math.sqrt(B.mu/Tb.a)-h.va),d=angBetween(Bo.W,Tb.B.W);
+  const arr=relState(Tb,t+h.T).pos;
+  return {type:'moon',o,Tb,alt,center:o.body,r1:el.a,r2:Tb.a,h,dv1:h.dv1,dv2:capture(vinf,Tb,alt),vinf2:vinf,T:h.T,phase:wrapPi(Math.PI-Tb.n*h.T),W:Tb.B.W,u:mul(arr,-1),arr,plane:d,pc:2*Math.min(h.vp,h.va)*Math.sin(d/2)};
+ }
+ if(B.parent&&Tb.parent===B.parent){          // to a body sharing the departure body's parent (patched conics)
+  const G=BODY[B.parent],h=hoh(G.mu,B.a,Tb.a),rp=el.a,v1=h.dv1;
+  const dv1=Math.sqrt(v1*v1+2*B.mu/rp)-Math.sqrt(B.mu/rp),ecc=1+rp*v1*v1/B.mu,eject=Math.acos(-1/ecc);
+  const W=Tb.B.W,theta=wrapPi(Math.PI-Tb.n*h.T),rate=Tb.n-B.n,phi=phaseAt(B,Tb,t,W);
+  let dt=rate>0?mod(theta-phi,TAU)/rate:mod(phi-theta,TAU)/(-rate);
+  for(let k=0;k<5;k++){const e=wrapPi(phaseAt(B,Tb,t+dt,W)-theta);dt-=e/rate}
+  if(dt<0)dt+=TAU/Math.abs(rate);
+  const tw=t+dt,d=angBetween(B.B.W,W),arr=relState(Tb,tw+h.T).pos;
+  return {type:'sib',o,Tb,alt,center:G.key,from:B,r1:B.a,r2:Tb.a,h,dv1,dv2:capture(h.dv2,Tb,alt),vinf1:v1,vinf2:h.dv2,eject,out:Tb.a>B.a,T:h.T,phase:theta,cur:phi,tw,
+   W,u:relState(B,tw).pos,arr,plane:d,pc:2*Math.min(h.vp,h.va)*Math.sin(d/2)};
+ }
+ return null;
+}
+function updateMan(){
+ const box=$('manOut');if(!box||!S.orbits.some(o=>BODY[o.body]))return;
+ MAN=computeMan(S.t);dirty=true;
+ if(!MAN){box.innerHTML=`<p class="os">${tr('m_noto')}</p>`;return}
+ const m=MAN,row=(k,v,hint)=>`<dt>${k}</dt><dd>${v}${hint?` <span class="os">(${hint})</span>`:''}</dd>`;
+ let h=row(tr('dv1'),fmtV(m.dv1))+row(m.type==='orb'?tr('dv2'):tr('dvc'),fmtV(m.dv2)+(m.Tb?` <span class="os">@ ${km(m.alt)}</span>`:''))+`<dt class="big">${tr('dvt')}</dt><dd class="big">${fmtV(m.dv1+m.dv2)}</dd>`+row(tr('ttime'),fmtDur(m.T));
+ if(m.phase!==undefined)h+=row(tr('phase'),deg(m.phase/D2R),tr('phase_h'));
+ if(m.type==='sib')h+=row(tr('cur_phase'),deg(m.cur/D2R))+row(tr('next_win'),`${fmtDate(m.tw)} · ${tr('later',fmtDur(m.tw-S.t))}`)+row(tr('vinf'),fmtV(m.vinf1))+row(tr('eject'),deg(m.eject/D2R),tr('eject_h',m.out));
+ let warn='';if(m.plane>0.5*D2R)warn=`<div class="wr">${esc(tr('plane',(m.plane/D2R).toFixed(1),nf(0).format(m.pc)))}</div>`;
+ box.innerHTML=`<dl class="kv">${h}</dl>${warn}<p class="note">${tr('assume')}</p><div class="manAct">${m.type==='sib'?`<button data-a="win">${tr('go_win')}</button>`:''}<button data-a="view">${tr('view_tr')}</button></div>`;
+}
+$('mFrom').addEventListener('change',()=>{S.man.from=+$('mFrom').value;renderMan();save()});
+$('mTo').addEventListener('change',()=>{S.man.to=$('mTo').value;updateMan();save()});
+$('mAlt').addEventListener('change',()=>{S.man.alt=$('mAlt').value.trim();updateMan();save()});
+$('mShow').addEventListener('change',()=>{S.man.show=$('mShow').value==='1';dirty=true;save()});
+$('manOut').addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(!b||!MAN)return;
+ if(b.dataset.a==='win'){if(S.play)$('play').click();setT(MAN.tw)}
+ if(b.dataset.a==='view')setFocus(MAN.center,Math.max(MAN.r1,MAN.r2)*2.6)});
+// half ellipse from r1 (direction u) to r2 on the far side, in the plane with normal W (display coords)
+function transferPts(c,W,u,r1,r2,N=120){
+ u=norm(sub(u,mul(W,dot(u,W))));const v=cross(W,u),a=(r1+r2)/2,e=Math.abs(r2-r1)/(r1+r2),p=a*(1-e*e),sg=r2>=r1?1:-1,pts=[];
+ for(let k=0;k<=N;k++){const f=k/N*Math.PI,r=p/(1+sg*e*Math.cos(f));pts.push(add(c,add(mul(u,r*Math.cos(f)),mul(v,r*Math.sin(f)))))}
+ return pts;   // outward: periapsis at u; inward: apoapsis at u
+}
+function drawMan(w,h){
+ if(!MAN||!S.man.show)return;
+ const m=MAN,c=bodyPos(m.center,S.t);if(pxAt(c,Math.max(m.r1,m.r2))<6)return;
+ const col_=DARK?'#ff9a3c':'#c25e00',W=xf(m.W),pts=transferPts(c,W,xf(m.u),m.r1,m.r2);
+ stroke(pline(pts,false),col_,2,.95,[7,5]);
+ const a=pts[0],b=pts[pts.length-1];marker(a,col_,4);marker(b,col_,4);
+ label(a,tr('burn1')+' · '+fmtV(m.dv1),col_,8,14);label(b,(m.Tb?tr('arrive')+' '+dispName(m.Tb.key):tr('burn2'))+' · '+fmtV(m.dv2),col_,8,14);
+ if(m.arr){const ap=add(c,xf(m.arr));marker(ap,col(m.Tb.key),3);}
+}
 
 // ===== theme =====
 const MQ=matchMedia('(prefers-color-scheme: dark)');let DARK=false;
@@ -826,6 +955,7 @@ function draw(){
   if(home&&S.show.ksc){const kp=add(pos,xf(kscPos(t,b.R))),vis=dot(sub(kp,pos),sub(C.pos,kp))>0,ks=proj(kp);
    if(ks&&rs>6){ctx.save();ctx.globalAlpha=vis?1:.35;ctx.fillStyle=P.ksc;ctx.fillRect(ks[0]-3.5,ks[1]-3.5,7,7);if(S.show.lab)ctx.fillText('KSC',ks[0]+7,ks[1]+12);ctx.restore()}}
  }
+ drawMan(w,h);
  // mission orbits
  for(const o of S.orbits){if(!o.on||!BODY[o.body]||!shown.has(o.body))continue;
   const el=elOf(o),B=xfB(basis(el)),c=bodyPos(o.body,t),opx=pxAt(c,el.a);if(opx<4)continue;
