@@ -101,6 +101,11 @@ async def main():
             fails.append("maneuver dv1 not found")
         elif not 900 <= float(m.group(1).replace(",", "")) <= 960:
             fails.append(f"maneuver dv1 {m.group(1)} m/s out of range")
+        await pg.select_option("#mCap", "0")
+        await pg.wait_for_timeout(50)
+        if "플라이바이 후 궤도" not in await pg.inner_text("#manOut"):
+            fails.append("flyby readout missing")
+        await pg.select_option("#mCap", "1")
 
         # language switch
         await pg.click("#langBtn")

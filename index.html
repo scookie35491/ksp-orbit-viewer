@@ -165,6 +165,9 @@ input,select{background:var(--zone);border:1px solid var(--line);border-radius:6
  <label class="f"><span data-i="l_arr">도착 궤도 고도 (km)</span><input autocomplete="off" id="mAlt" type="text" inputmode="decimal"></label>
  <label class="f"><span data-i="l_show">지도 표시</span><select id="mShow"><option value="1" data-i="o_on"></option><option value="0" data-i="o_off"></option></select></label>
 </div>
+<div class="row c2">
+ <label class="f"><span data-i="l_cap">도착 시 포획 점화</span><select id="mCap"><option value="1" data-i="o_on"></option><option value="0" data-i="o_off"></option></select></label>
+</div>
 <div id="manOut" aria-live="polite"></div>
 <p class="note" data-i="n_man"></p>
 </section>
@@ -199,7 +202,7 @@ input,select{background:var(--zone);border:1px solid var(--line);border-radius:6
 </style>
 <script>
 {
-const VERSION='0.3.2';
+const VERSION='0.4.0';
 const D2R=Math.PI/180, TAU=Math.PI*2;
 
 // ===== i18n =====
@@ -230,7 +233,7 @@ const I18N={
   g_orb:b=>`${b} 주위 다른 궤도`,g_moon:b=>`${b}의 위성`,g_sib:b=>`${b}를 함께 도는 천체`,m_none:'먼저 미션 궤도를 추가하세요.',m_noto:'고를 수 있는 목표가 없습니다.',
   dv1:'1차 점화 (출발)',dv2:'2차 점화 (도착 원궤도화)',dvc:'2차 점화 (포획, 원궤도)',dvt:'합계 Δv',ttime:'전이 시간',phase:'필요 위상각',phase_h:'목표가 출발점보다 앞선 각도(공전 방향)',
   cur_phase:'현재 위상각',next_win:'다음 전이 창',eject:'탈출 각도',eject_h:o=>o?'행성 진행 방향에서 뒤로 잰 각도':'행성 역행 방향에서 뒤로 잰 각도',vinf:'탈출 초과속도 v∞',
-  plane:(d,v)=>`궤도면 차이 ${d}° — 경사 변경에 약 ${v} m/s 추가(전이 궤도의 느린 끝에서)`,assume:'원궤도·같은 평면을 가정한 값입니다.',go_win:'창 시각으로',view_tr:'전이 궤도 보기',
+  plane:(d,v)=>`궤도면 차이 ${d}° — 경사 변경에 약 ${v} m/s 추가(전이 궤도의 느린 끝에서)`,assume:'원궤도·같은 평면을 가정한 값입니다.',l_cap:'도착 시 포획 점화',fly_pe:'목표 근점 고도',post:b=>`플라이바이 후 궤도 (${b} 기준)`,esc_o:'쌍곡선 — 탈출',soi_t:'영향권 통과 시간',cap_orb:'포획 궤도',after_fb:'플라이바이 후',go_win:'창 시각으로',view_tr:'전이 궤도 보기',
   burn1:'점화 1',burn2:'점화 2',arrive:'도착',
   n_man:'출발 궤도는 장반경을 반지름으로 하는 원궤도로 봅니다. 위성으로 갈 때 위상각은 맵 뷰에서 목표가 우주선보다 앞선 각도입니다. 행성 간 전이는 패치드 코닉 근사이며, 지도에는 지금 출발했을 때(또는 다음 창에서) 전이 궤도를 그립니다.',
   sysnote:(p,h,R,rot,lon)=>`${p}: ${h} 반지름 ${R}, 자전 ${rot}초, KSC 경도 ${lon}°.`,kronnote:(d,y,o)=>` Kronometer 하루 ${d}초, 1년 ${y}일, 시계 오프셋 ${o}초.`,ref:' KSC 위치와 발사 창은 참고용입니다.',ecl:' 화면은 지구 공전면(황도)을 수평으로 그리므로 자전축이 약 23.4° 기울어 보입니다. KSP에서는 모든 천체의 자전축이 지구와 평행합니다. 경도·위도 읽기값은 지구 적도 기준입니다.',
@@ -258,7 +261,7 @@ const I18N={
   g_orb:b=>`Other orbits around ${b}`,g_moon:b=>`Moons of ${b}`,g_sib:b=>`Bodies orbiting with ${b}`,m_none:'Add a mission orbit first.',m_noto:'No targets available.',
   dv1:'Burn 1 (departure)',dv2:'Burn 2 (circularize)',dvc:'Burn 2 (capture, circular)',dvt:'Total Δv',ttime:'Transfer time',phase:'Phase angle',phase_h:'how far the target leads the departure point (direction of orbit)',
   cur_phase:'Current phase angle',next_win:'Next window',eject:'Ejection angle',eject_h:o=>o?'measured back from the planet’s prograde':'measured back from the planet’s retrograde',vinf:'Excess speed v∞',
-  plane:(d,v)=>`Planes differ by ${d}° — plane change about ${v} m/s extra (at the slow end of the transfer)`,assume:'Assumes circular, coplanar orbits.',go_win:'Go to window',view_tr:'View transfer',
+  plane:(d,v)=>`Planes differ by ${d}° — plane change about ${v} m/s extra (at the slow end of the transfer)`,assume:'Assumes circular, coplanar orbits.',l_cap:'Capture burn on arrival',fly_pe:'Periapsis altitude at target',post:b=>`Orbit after flyby (around ${b})`,esc_o:'hyperbolic — escape',soi_t:'Time inside SOI',cap_orb:'Capture orbit',after_fb:'After flyby',go_win:'Go to window',view_tr:'View transfer',
   burn1:'Burn 1',burn2:'Burn 2',arrive:'Arrival',
   n_man:'The departure orbit is treated as circular with radius equal to its semi-major axis. For moon targets, the phase angle is how far the target leads your craft in map view. Interplanetary transfers use a patched-conic approximation; the map shows the transfer as if leaving now (or at the next window).',
   sysnote:(p,h,R,rot,lon)=>`${p}: ${h} radius ${R}, rotation ${rot} s, KSC longitude ${lon}°.`,kronnote:(d,y,o)=>` Kronometer day ${d} s, year ${y} days, clock offset ${o} s.`,ref:' KSC position and launch windows are approximate.',ecl:' The view keeps Earth’s orbital plane (the ecliptic) level, so spin axes appear tilted about 23.4°; in KSP every body’s axis is parallel to Earth’s. Longitude/latitude readouts use Earth’s equator.',
@@ -550,7 +553,7 @@ function launchWins(o,t0,count){
 }
 
 // ===== formatting =====
-const S={t:0,cal:'kron',sys:'jnsq1',orbits:[],warp:1000,play:false,focus:'sys',show:{grid:true,soi:true,lab:true,ksc:true},nid:1,lang:null,man:{from:null,to:'',alt:'',show:true}};
+const S={t:0,cal:'kron',sys:'jnsq1',orbits:[],warp:1000,play:false,focus:'sys',show:{grid:true,soi:true,lab:true,ksc:true},nid:1,lang:null,man:{from:null,to:'',alt:'',show:true,cap:true}};
 const cal=()=>CAL[S.cal]||CAL.kerbin;
 const pad=n=>String(n).padStart(2,'0');
 const sfloor=x=>{const c=Math.ceil(x);return c-x<1e-4?c:Math.floor(x)};
@@ -758,7 +761,7 @@ function manTargets(o){
 function renderMan(){
  const fs=$('mFrom'),ts=$('mTo'),valid=S.orbits.filter(o=>BODY[o.body]);
  fs.innerHTML=valid.map(o=>`<option value="${o.id}">${esc(o.name)} (${esc(dispName(o.body))})</option>`).join('');
- $('mShow').value=S.man.show?'1':'0';if(document.activeElement!==$('mAlt'))$('mAlt').value=S.man.alt;
+ $('mShow').value=S.man.show?'1':'0';$('mCap').value=S.man.cap===false?'0':'1';if(document.activeElement!==$('mAlt'))$('mAlt').value=S.man.alt;
  if(!valid.length){ts.innerHTML='';MAN=null;$('manOut').innerHTML=`<p class="os">${tr('m_none')}</p>`;dirty=true;return}
  if(!valid.some(o=>o.id===S.man.from))S.man.from=valid[0].id;
  fs.value=String(S.man.from);
@@ -784,27 +787,56 @@ function computeMan(t){
  if(Tb.parent===o.body){                       // to a moon of the departure body
   const h=hoh(B.mu,el.a,Tb.a),vinf=Math.abs(Math.sqrt(B.mu/Tb.a)-h.va),d=angBetween(Bo.W,Tb.B.W);
   const arr=relState(Tb,t+h.T).pos;
-  return {type:'moon',o,Tb,alt,center:o.body,r1:el.a,r2:Tb.a,h,dv1:h.dv1,dv2:capture(vinf,Tb,alt),vinf2:vinf,T:h.T,phase:wrapPi(Math.PI-Tb.n*h.T),W:Tb.B.W,u:mul(arr,-1),arr,plane:d,pc:2*Math.min(h.vp,h.va)*Math.sin(d/2)};
+  const m={type:'moon',o,Tb,alt,center:o.body,r1:el.a,r2:Tb.a,h,dv1:h.dv1,dv2:capture(vinf,Tb,alt),vinf2:vinf,T:h.T,phase:wrapPi(Math.PI-Tb.n*h.T),W:Tb.B.W,u:mul(arr,-1),arr,plane:d,pc:2*Math.min(h.vp,h.va)*Math.sin(d/2)};
+  m.g=arrival(m,t+h.T,B.mu);m.dv2=m.g.dvc;m.cb=B;return m;
  }
  if(B.parent&&Tb.parent===B.parent){          // to a body sharing the departure body's parent (patched conics)
   const G=BODY[B.parent],h=hoh(G.mu,B.a,Tb.a),rp=el.a,v1=h.dv1;
   const dv1=Math.sqrt(v1*v1+2*B.mu/rp)-Math.sqrt(B.mu/rp),ecc=1+rp*v1*v1/B.mu,eject=Math.acos(-1/ecc);
   const W=Tb.B.W,theta=wrapPi(Math.PI-Tb.n*h.T),rate=Tb.n-B.n,phi=phaseAt(B,Tb,t,W);
-  let dt=rate>0?mod(theta-phi,TAU)/rate:mod(phi-theta,TAU)/(-rate);
-  for(let k=0;k<5;k++){const e=wrapPi(phaseAt(B,Tb,t+dt,W)-theta);dt-=e/rate}
-  if(dt<0)dt+=TAU/Math.abs(rate);
+  // first time from now when the phase error crosses zero: scan ahead in 1/240-synodic steps, then bisect
+  const syn=TAU/Math.abs(rate),err=x=>wrapPi(phaseAt(B,Tb,t+x,W)-theta),st=syn/240;let dt=0,e0=err(0);
+  if(Math.abs(e0)>1e-6)for(let x=st;x<=syn*1.3;x+=st){const e1=err(x);if(Math.sign(e1)!==Math.sign(e0)&&Math.abs(e1-e0)<Math.PI){let lo=x-st,hi=x;for(let k=0;k<50;k++){const md=(lo+hi)/2;if(Math.sign(err(md))===Math.sign(e0))lo=md;else hi=md}dt=hi;break}e0=e1}
   const tw=t+dt,d=angBetween(B.B.W,W),arr=relState(Tb,tw+h.T).pos;
-  return {type:'sib',o,Tb,alt,center:G.key,from:B,r1:B.a,r2:Tb.a,h,dv1,dv2:capture(h.dv2,Tb,alt),vinf1:v1,vinf2:h.dv2,eject,out:Tb.a>B.a,T:h.T,phase:theta,cur:phi,tw,
+  const m={type:'sib',o,Tb,alt,center:G.key,from:B,r1:B.a,r2:Tb.a,h,dv1,dv2:capture(h.dv2,Tb,alt),vinf1:v1,vinf2:h.dv2,eject,out:Tb.a>B.a,T:h.T,phase:theta,cur:phi,tw,
    W,u:relState(B,tw).pos,arr,plane:d,pc:2*Math.min(h.vp,h.va)*Math.sin(d/2)};
+  m.g=arrival(m,tw+h.T,G.mu);m.dv2=m.g.dvc;m.cb=G;return m;
  }
  return null;
+}
+// target-SOI leg: hyperbola from v-infinity (coplanar, prograde pass), then either the capture circle or the flyby exit and
+// the resulting orbit around the transfer's central body. All vectors relative to the central body, computation frame.
+function arrival(m,tA,Cmu){
+ const Tb=m.Tb,W=m.W,rA=relState(Tb,tA).pos,th=norm(cross(W,norm(rA)));
+ const vc=Math.sqrt(Cmu/Tb.a),vel=tt=>mul(norm(cross(W,relState(Tb,tt).pos)),vc);   // circular target speed, as in the Hohmann numbers
+ let V=sub(mul(th,m.h.va),vel(tA));V=sub(V,mul(W,dot(V,W)));
+ const vi=len(V),mu=Tb.mu,rp=Tb.R+m.alt,e=1+rp*vi*vi/mu,p=rp*(1+e),be=Math.acos(1/e),Vh=norm(V);
+ const rot=(v,a)=>add(mul(v,Math.cos(a)),mul(cross(W,v),Math.sin(a)));
+ const P=rot(Vh,-be),Q=cross(W,P),soi=Math.max(Tb.soi,rp*1.5),nus=Math.acos(Math.max(-1,Math.min(1,(p/soi-1)/e)));
+ const at=nu=>mul(add(mul(P,Math.cos(nu)),mul(Q,Math.sin(nu))),p/(1+e*Math.cos(nu)));
+ const arc=(a,b,N=90)=>{const o=[];for(let k=0;k<=N;k++)o.push(add(rA,at(a+(b-a)*k/N)));return o};
+ const g={vinf:vi,dvc:Math.sqrt(vi*vi+2*mu/rp)-Math.sqrt(mu/rp),approach:arc(-nus,0),peri:add(rA,mul(P,rp))};
+ const circ=[];for(let k=0;k<=120;k++){const f=k/120*TAU;circ.push(add(rA,mul(add(mul(P,Math.cos(f)),mul(Q,Math.sin(f))),rp)))}g.capture=circ;
+ g.exit=arc(0,nus);
+ const a=-mu/(vi*vi),F=2*Math.atanh(Math.sqrt((e-1)/(e+1))*Math.tan(nus/2)),tp=(e*Math.sinh(F)-F)/Math.sqrt(mu/(-a)**3);g.tsoi=2*tp;
+ const tE=tA+2*tp,rv=mul(add(mul(P,-Math.sin(nus)),mul(Q,e+Math.cos(nus))),Math.sqrt(mu/p));
+ const Rv=add(relState(Tb,tE).pos,at(nus)),Vv=add(vel(tE),rv),h=cross(Rv,Vv),hn=len(h);
+ const ev=sub(mul(cross(Vv,h),1/Cmu),norm(Rv)),ee=len(ev),pp=hn*hn/Cmu,P2=ee>1e-9?norm(ev):norm(Rv),Q2=cross(norm(h),P2);
+ const nu0=Math.atan2(dot(Rv,Q2),dot(Rv,P2)),post=[],rmax=4*Math.max(m.r1,m.r2);
+ const pt=nu=>mul(add(mul(P2,Math.cos(nu)),mul(Q2,Math.sin(nu))),pp/(1+ee*Math.cos(nu)));
+ if(ee<1){for(let k=0;k<=360;k++)post.push(pt(nu0+k/360*TAU))}
+ else{const lim=Math.acos(-1/ee)*.995;for(let k=0;k<=240;k++){const nu=nu0+(lim-nu0)*k/240,q=pt(nu);if(len(q)>rmax)break;post.push(q)}}
+ g.post=post;g.pe=pp/(1+ee);g.ap=ee<1?pp/(1-ee):Infinity;g.exitPt=Rv;
+ return g;
 }
 function updateMan(){
  const box=$('manOut');if(!box||!S.orbits.some(o=>BODY[o.body]))return;
  MAN=computeMan(S.t);dirty=true;
  if(!MAN){box.innerHTML=`<p class="os">${tr('m_noto')}</p>`;return}
  const m=MAN,row=(k,v,hint)=>`<dt>${k}</dt><dd>${v}${hint?` <span class="os">(${hint})</span>`:''}</dd>`;
- let h=row(tr('dv1'),fmtV(m.dv1))+row(m.type==='orb'?tr('dv2'):tr('dvc'),fmtV(m.dv2)+(m.Tb?` <span class="os">@ ${km(m.alt)}</span>`:''))+`<dt class="big">${tr('dvt')}</dt><dd class="big">${fmtV(m.dv1+m.dv2)}</dd>`+row(tr('ttime'),fmtDur(m.T));
+ const cap=!m.g||S.man.cap;
+ let h=row(tr('dv1'),fmtV(m.dv1))+(cap?row(m.type==='orb'?tr('dv2'):tr('dvc'),fmtV(m.dv2)+(m.Tb?` <span class="os">@ ${km(m.alt)}</span>`:'')):row(tr('fly_pe'),km(m.alt)))+`<dt class="big">${tr('dvt')}</dt><dd class="big">${fmtV(m.dv1+(cap?m.dv2:0))}</dd>`+row(tr('ttime'),fmtDur(m.T));
+ if(m.g){h+=row(tr('soi_t'),fmtDur(m.g.tsoi));if(!cap)h+=row(tr('post',dispName(m.cb.key)),isFinite(m.g.ap)?`Pe ${km(m.g.pe-m.cb.R)} · Ap ${km(m.g.ap-m.cb.R)}`:`Pe ${km(m.g.pe-m.cb.R)} · ${tr('esc_o')}`)}
  if(m.phase!==undefined)h+=row(tr('phase'),deg(m.phase/D2R),tr('phase_h'));
  if(m.type==='sib')h+=row(tr('cur_phase'),deg(m.cur/D2R))+row(tr('next_win'),`${fmtDate(m.tw)} · ${tr('later',fmtDur(m.tw-S.t))}`)+row(tr('vinf'),fmtV(m.vinf1))+row(tr('eject'),deg(m.eject/D2R),tr('eject_h',m.out));
  let warn='';if(m.plane>0.5*D2R)warn=`<div class="wr">${esc(tr('plane',(m.plane/D2R).toFixed(1),nf(0).format(m.pc)))}</div>`;
@@ -813,6 +845,7 @@ function updateMan(){
 $('mFrom').addEventListener('change',()=>{S.man.from=+$('mFrom').value;renderMan();save()});
 $('mTo').addEventListener('change',()=>{S.man.to=$('mTo').value;updateMan();save()});
 $('mAlt').addEventListener('change',()=>{S.man.alt=$('mAlt').value.trim();updateMan();save()});
+$('mCap').addEventListener('change',()=>{S.man.cap=$('mCap').value==='1';updateMan();save()});
 $('mShow').addEventListener('change',()=>{S.man.show=$('mShow').value==='1';dirty=true;save()});
 $('manOut').addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(!b||!MAN)return;
  if(b.dataset.a==='win'){if(S.play)$('play').click();setT(MAN.tw)}
@@ -831,6 +864,19 @@ function drawMan(w,h){
  const a=pts[0],b=pts[pts.length-1];marker(a,col_,4);marker(b,col_,4);
  label(a,tr('burn1')+' · '+fmtV(m.dv1),col_,8,14);label(b,(m.Tb?tr('arrive')+' '+dispName(m.Tb.key):tr('burn2'))+' · '+fmtV(m.dv2),col_,8,14);
  if(m.arr){const ap=add(c,xf(m.arr));marker(ap,col(m.Tb.key),3);}
+ const g=m.g;if(!g)return;
+ // the SOI leg is drawn around the target where it is now (target-relative, as when the target is focused in the game's map)
+ const tc=bodyPos(m.Tb.key,S.t),ra=xf(m.arr);if(pxAt(tc,m.Tb.soi)<8)return;
+ const P=q=>q.map(v=>add(tc,sub(xf(v),ra))),c2=DARK?'#c48cff':'#7a3fc0';
+ stroke(pline(P(g.approach),false),col_,1.6,.95);
+ if(S.man.cap!==false){stroke(pline(P(g.capture),true),col_,1.6,.95);label(add(tc,sub(xf(g.peri),ra)),tr('cap_orb'),col_,8,-8)}
+ else{stroke(pline(P(g.exit),false),c2,1.6,.95);marker(add(tc,sub(xf(g.peri),ra)),col_,3)}
+}
+// orbit after the flyby, at the central body's scale
+function drawFly(){
+ if(!MAN||!MAN.g||!S.man.show||S.man.cap!==false)return;
+ const m=MAN,c=bodyPos(m.center,S.t),c2=DARK?'#c48cff':'#7a3fc0',pts=m.g.post.map(v=>add(c,xf(v)));
+ if(pts.length<2)return;stroke(pline(pts,false),c2,1.6,.9,[4,4]);const e=add(c,xf(m.g.exitPt));marker(e,c2,3.5);label(e,tr('after_fb'),c2,8,14);
 }
 
 // ===== theme =====
@@ -968,7 +1014,7 @@ function draw(){
   if(home&&S.show.ksc){const kp=add(pos,xf(kscPos(t,b.R))),vis=dot(sub(kp,pos),sub(C.pos,kp))>0,ks=proj(kp);
    if(ks&&rs>6){ctx.save();ctx.globalAlpha=vis?1:.35;ctx.fillStyle=P.ksc;ctx.fillRect(ks[0]-3.5,ks[1]-3.5,7,7);if(S.show.lab)ctx.fillText('KSC',ks[0]+7,ks[1]+12);ctx.restore()}}
  }
- drawMan(w,h);
+ drawMan(w,h);drawFly();
  // mission orbits
  for(const o of S.orbits){if(!o.on||!BODY[o.body]||!shown.has(o.body))continue;
   const el=elOf(o),B=xfB(basis(el)),c=bodyPos(o.body,t),opx=pxAt(c,el.a);if(opx<4)continue;

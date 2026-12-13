@@ -4,7 +4,7 @@
 
 ## 1. 프로젝트 개요
 
-Kerbal Space Program(KSP)의 항성계를 3D 와이어프레임으로 보여주는 브라우저용 단일 페이지 도구. 현재 **v0.3.2** (`VERSION` 상수, README 변경 이력).
+Kerbal Space Program(KSP)의 항성계를 3D 와이어프레임으로 보여주는 브라우저용 단일 페이지 도구. 현재 **v0.4.0** (`VERSION` 상수, README 변경 이력).
 
 - 행성계 프리셋: JNSQ 1x(기본), JNSQ 2.7x, 스톡, 스톡+OPM+MPE, RSS. 모두 항성 아래 전체 천체 트리를 갖는다.
 - 게임 내 날짜(Year/Day/시:분:초)를 입력하면 그 시각의 모든 천체 위치를 케플러 궤도로 계산해 그린다.
@@ -38,7 +38,7 @@ CLAUDE.md      이 파일
 | 상태·저장 | `S`, `KEY='kspOrbitViewer.v1'`, `save()` | localStorage에 시간·프리셋·달력·궤도 목록 저장 |
 | UI | `syncInputs`, `setT`, `readInputs`, `renderList`, `updateWins`, `updateDyn`, `sysNote`, `buildFbar`, `setFocus` | 입력창·목록·읽기값. 초점은 천체 이름 또는 `'sys'`(모행성 계) |
 | 렌더 | `setCam`, `toCam`, `scr`, `proj`, `pxAt`, `offscreen`, `orbitPts`, `pline`, `seg`, `sphere`, `ring`, `col`, `draw` | 원근 투영, 근평면 클리핑, 와이어프레임. 아래 '렌더링 규칙' 참고 |
-| 기동(호만) | `S.man={from,to,alt,show}`, `hoh`, `capture`, `defAlt`, `manTargets`, `renderMan`, `phaseAt`, `computeMan`, `updateMan`, `transferPts`, `drawMan` | 출발 궤도(미션 궤도) → 목표. 종류: `orb`(같은 천체의 다른 궤도), `moon`(모천체의 위성, 위상각만), `sib`(모천체와 같은 부모를 도는 천체, 패치드 코닉: v∞·탈출각·다음 창). 모두 원궤도·동일 평면 가정, 평면 차이 0.5° 넘으면 경고 |
+| 기동(호만) | `S.man={from,to,alt,show,cap}`, `hoh`, `arrival`, `drawFly`, `capture`, `defAlt`, `manTargets`, `renderMan`, `phaseAt`, `computeMan`, `updateMan`, `transferPts`, `drawMan` | 출발 궤도(미션 궤도) → 목표. 종류: `orb`(같은 천체의 다른 궤도), `moon`(모천체의 위성, 위상각만), `sib`(모천체와 같은 부모를 도는 천체, 패치드 코닉: v∞·탈출각·다음 창). 모두 원궤도·동일 평면 가정, 평면 차이 0.5° 넘으면 경고. `arrival`: 도착 v∞(원궤도 목표 속도 기준)로 순행 쌍곡선(근점 = R+도착 고도)을 만들고, 포획 궤도 또는 영향권 이탈 상태벡터 → 모천체 기준 궤도를 계산. 영향권 안 구간은 목표의 **현재** 위치에 붙여 그리고, 플라이바이 후 궤도는 도착 시점 기준 모천체 좌표로 그린다. 다음 창은 위상 오차를 1/240 회합주기 간격으로 훑은 뒤 이분법 |
 | 입력·루프 | pointer/wheel 핸들러, `frame` | 드래그 회전, 휠·핀치 확대, `dirty` 플래그로 필요할 때만 다시 그림 |
 
 ### 렌더링 규칙 (v0.2.2)
