@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>KSP Kerbin 계 궤도 뷰어</title>
+<meta name="claude:search" content="Kerbal Space Program(스톡과 JNSQ 모드)의 Kerbin, Mun, Minmus 계를 3D 와이어프레임 그리드로 보여주는 궤도 뷰어. 게임 내 시간을 입력하면 Mun과 Minmus의 위치를 계산해 표시하고, 계약 미션의 원점·근점 고도, 경사각, 승교점 경도, 근점 편각을 넣으면 목표 궤도와 KSC 발사 창을 보여 준다. 드래그로 회전하고 휠로 확대하는 어두운 3D 플라네타리움 형태의 도구.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Space+Grotesk:wght@600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0a0d18);--ink:light-dark(#0b1020,#e8ecff);--mut:light-dark(#4a5270,#9aa3c7);--line:light-dark(#d4dbf3,#222a48);--zone:light-dark(#eef2ff,#11172d);--acc:#1240e0;--acc2:light-dark(#1240e0,#8aa4ff);--warn:light-dark(#b3261e,#ff8a80)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;height:100dvh;display:grid;grid-template-rows:auto minmax(0,1fr)}
+h1,h2{font-family:"Space Grotesk",Inter,system-ui,sans-serif;font-weight:600;margin:0}
+button,input,select{font:inherit;font-size:16px;color:inherit}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--acc2);outline-offset:1px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{background:var(--acc);color:#fff;padding:10px 16px;display:flex;gap:12px;align-items:baseline;flex-wrap:wrap}
+header h1{font-size:20px;line-height:1.1}
+header span{font-size:13px;opacity:.85}
+main{display:grid;grid-template-columns:370px minmax(0,1fr);min-height:0}
+aside{overflow-y:auto;border-right:1px solid var(--line);padding:0 0 24px}
+section{padding:14px 16px;border-bottom:1px solid var(--line)}
+section h2{font-size:16px;margin-bottom:8px}
+.view{position:relative;min-height:0;background:var(--bg)}
+canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
+canvas:active{cursor:grabbing}
+.hud{position:absolute;left:12px;top:10px;font:600 15px/1.3 "Space Grotesk",Inter,sans-serif;pointer-events:none}
+.hud small{display:block;font:13px Inter,sans-serif;color:var(--mut)}
+.help{position:absolute;right:12px;bottom:10px;font-size:13px;color:var(--mut);pointer-events:none;text-align:right}
+.fbar{position:absolute;right:12px;top:10px;display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.fbar button{background:var(--zone);border:1px solid var(--line);border-radius:6px;padding:6px 10px;min-height:36px;cursor:pointer;font-size:14px}
+.fbar button[aria-pressed=true]{background:var(--acc);color:#fff;border-color:var(--acc)}
+.row{display:grid;gap:6px;margin-bottom:8px}
+.c5{grid-template-columns:1.2fr 1.2fr 1fr 1fr 1fr}.c2{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.c3{grid-template-columns:repeat(3,minmax(0,1fr))}.c4{grid-template-columns:repeat(4,minmax(0,1fr))}
+label.f{display:grid;gap:2px;font-size:13px;color:var(--mut)}
+input,select{background:var(--zone);border:1px solid var(--line);border-radius:6px;padding:6px 8px;min-height:40px;width:100%;color:var(--ink)}
+.btn{background:var(--zone);border:1px solid var(--line);border-radius:6px;padding:6px 8px;min-height:40px;cursor:pointer;font-size:14px}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;font-size:14px}
+.kv dt{color:var(--mut)}.kv dd{margin:0;font-variant-numeric:tabular-nums}
+.note{font-size:13px;color:var(--mut);margin:6px 0 0}
+.chk{display:flex;gap:14px;flex-wrap:wrap;font-size:14px}
+.chk input{width:18px;min-height:18px;height:18px;accent-color:var(--acc)}
+.chk label{display:flex;align-items:center;gap:6px}
+</style>
+<header><h1>KSP 궤도 뷰어 · Kerbin 계</h1><span>Kerbin · Mun · Minmus — JNSQ·스톡 궤도 요소</span></header>
+<main>
+<aside>
+<section>
+<h2>게임 내 시간</h2>
+<label class="f" style="margin-bottom:8px">행성계<select id="sys"><option value="jnsq1">JNSQ 1x (스톡 스케일)</option><option value="jnsq">JNSQ 기본 (2.7x)</option><option value="stock">스톡</option></select></label>
+<div class="row c5" id="dateRow">
+ <label class="f">Year<input id="tY" type="number" min="1" step="1" inputmode="numeric"></label>
+ <label class="f">Day<input id="tD" type="number" min="1" step="1" inputmode="numeric"></label>
+ <label class="f">시<input id="th" type="number" min="0" step="1" inputmode="numeric"></label>
+ <label class="f">분<input id="tm" type="number" min="0" step="1" inputmode="numeric"></label>
+ <label class="f">초<input id="ts" type="number" min="0" step="1" inputmode="numeric"></label>
+</div>
+<div class="row c2">
+ <label class="f">UT (초)<input id="tUT" type="text" inputmode="decimal"></label>
+ <label class="f">달력<select id="cal"><option value="kron">Kronometer (모드 달력)</option><option value="kerbin">Kerbin (6시간/일, 426일/년)</option><option value="earth">Earth (24시간/일, 365일/년)</option></select></label>
+</div>
+<div class="row c4">
+ <button class="btn" data-step="-1d">−1일</button><button class="btn" data-step="-1h">−1시간</button><button class="btn" data-step="1h">+1시간</button><button class="btn" data-step="1d">+1일</button>
+</div>
+<div class="row c2">
+ <button class="btn pri" id="play">▶ 재생</button>
+ <select id="warp" aria-label="시간 가속"><option value="1">×1</option><option value="10">×10</option><option value="100">×100</option><option value="1000">×1,000</option><option value="10000">×10,000</option><option value="100000">×100,000</option></select>
+</div>
+<p class="note">KSP 화면 왼쪽 위의 Year·Day·시각을 그대로 넣으면 됩니다. 게임 설정에서 Earth 시간을 쓰면 달력을 바꾸세요.</p>
+</section>
+<style>
+.moons{display:grid;gap:10px}
+.moon h3{margin:0 0 2px;font:600 14px Inter,sans-serif;display:flex;gap:6px;align-items:center}
+.sw{width:10px;height:10px;border-radius:50%;background:var(--c);display:inline-block}
+</style>
+<section>
+<h2>위성 위치</h2>
+<div class="moons" id="moonOut"></div>
+<p class="note">경도는 기준 방향(그리드의 0° 화살표)에서 공전 방향으로 잰 각도입니다.</p>
+</section>
+<style>
+#orbList{display:grid;gap:10px;margin-top:12px}
+.orb{border:1px solid var(--line);border-left:4px solid var(--c);border-radius:6px;padding:8px 10px;background:var(--zone)}
+.oh{display:flex;justify-content:space-between;gap:8px;align-items:center}
+.oh label{display:flex;gap:8px;align-items:center;font-weight:600}
+.oh input{width:18px;height:18px;min-height:18px;accent-color:var(--c)}
+.tag{font-size:12px;color:var(--mut);border:1px solid var(--line);border-radius:4px;padding:0 6px}
+.os{font-size:13px;color:var(--mut);font-variant-numeric:tabular-nums}
+.wr{font-size:13px;color:var(--warn)}
+.lw{font-size:13px;margin-top:4px}
+.lw div{display:flex;gap:6px;align-items:center;justify-content:space-between;flex-wrap:wrap;font-variant-numeric:tabular-nums;padding:2px 0}
+.lw button,.oa button{background:transparent;border:1px solid var(--line);border-radius:5px;padding:2px 8px;min-height:32px;cursor:pointer;font-size:13px}
+.oa{display:flex;gap:6px;margin-top:6px}
+#status{font-size:13px;color:var(--mut);min-height:1.2em;margin:6px 0 0}
+#status button{background:none;border:0;color:var(--acc2);text-decoration:underline;cursor:pointer;font-size:13px;padding:0}
+</style>
+<section>
+<h2>미션 궤도</h2>
+<form id="oform">
+<div class="row c2">
+ <label class="f">이름<input id="oName" type="text" placeholder="예: 계약 위성 1"></label>
+ <label class="f">중심 천체<select id="oBody"><option>Kerbin</option><option>Mun</option><option>Minmus</option></select></label>
+</div>
+<div class="row c2">
+ <label class="f">입력 방식<select id="oMode"><option value="apsis">Ap / Pe 고도</option><option value="sma">장반경 / 이심률</option></select></label>
+ <label class="f">거리 단위<select id="oUnit"><option value="m">m (계약창 그대로)</option><option value="km">km</option></select></label>
+</div>
+<div class="row c2">
+ <label class="f"><span id="lA">원점(Ap) 고도</span><input id="oA" type="text" inputmode="decimal" required></label>
+ <label class="f"><span id="lB">근점(Pe) 고도</span><input id="oB" type="text" inputmode="decimal" required></label>
+</div>
+<div class="row c3">
+ <label class="f">경사각 i (°)<input id="oI" type="text" inputmode="decimal" placeholder="0"></label>
+ <label class="f">승교점 경도 LAN (°)<input id="oO" type="text" inputmode="decimal" placeholder="0"></label>
+ <label class="f">근점 편각 AoP (°)<input id="oW" type="text" inputmode="decimal" placeholder="0"></label>
+</div>
+<div class="row c2">
+ <button class="btn pri" id="oAdd" type="submit">궤도 추가</button>
+ <button class="btn" id="oCancel" type="button" hidden>편집 취소</button>
+</div>
+</form>
+<p id="status" role="status"></p>
+<div id="orbList"></div>
+<p class="note">고도는 해수면 기준입니다(계약창의 Apoapsis·Periapsis 값). 쉼표가 들어간 숫자도 그대로 붙여 넣을 수 있습니다.</p>
+</section>
+<section>
+<h2>표시</h2>
+<div class="chk">
+ <label><input type="checkbox" id="sGrid" checked>그리드</label>
+ <label><input type="checkbox" id="sSoi" checked>SOI</label>
+ <label><input type="checkbox" id="sLab" checked>라벨</label>
+ <label><input type="checkbox" id="sKsc" checked>KSC</label>
+</div>
+<p class="note" id="kscNote"></p>
+</section>
+</aside>
+<div class="view" id="view">
+ <canvas id="cv" aria-label="Kerbin 계 3D 궤도 뷰"></canvas>
+ <div class="hud" id="hud"></div>
+ <div class="fbar" id="fbar">
+  <button data-f="sys" aria-pressed="true">전체</button><button data-f="Kerbin">Kerbin</button><button data-f="Mun">Mun</button><button data-f="Minmus">Minmus</button>
+ </div>
+ <div class="help">드래그: 회전 · 휠/핀치: 확대·축소</div>
+</div>
+</main>
+<style>
+@media(max-width:820px){
+ body{height:auto;display:block}
+ main{grid-template-columns:1fr;display:flex;flex-direction:column}
+ .view{height:62vh;order:-1;border-bottom:1px solid var(--line)}
+ aside{overflow:visible;border-right:0}
+}
+</style>
+<script>
+{
+const D2R=Math.PI/180, TAU=Math.PI*2;
+const G0=9.80665;
+// JNSQ: GameData/JNSQ/JNSQ_Bodies/*.cfg, Rescale_1X multiplies radius & SMA by 0.4 and halves Kerbin's rotation
+function jnsq(s){
+ const one=s<1,Rs=175750000*s,muS=27.7*G0*Rs*Rs,Rk=1.6e6*s,muK=G0*Rk*Rk,ak=37525647898.4324*s;
+ const T=TAU*Math.sqrt(ak**3/muS),rot=one?21600:43200,solar=1/(1/rot-1/T);
+ const moon=(key,a,R,gee,e,i,O,w,M0)=>{const mu=gee*G0*R*R;return {key,a,R,mu,e,i,O,w,M0,soi:a*(mu/muK)**0.4}};
+ return {K:{key:'Kerbin',R:Rk,mu:muK,soi:ak*(muK/muS)**0.4,rot,atm:one?7e4:8e4,initRot:180},
+  moons:[moon('Mun',90960000*s,4e5*s,.145,.005,.5,45,165,0),moon('Minmus',146970000*s,1.6e5*s,.05,.03,6,75,315,30*D2R)],
+  ksc:{lat:0,lon:-91.8},kron:{day:solar,year:T,off:one?10800:21600}};
+}
+const PRESETS={
+ jnsq1:{label:'JNSQ 1x (스톡 스케일)',...jnsq(0.4)},
+ jnsq:{label:'JNSQ 기본 (2.7x)',...jnsq(1)},
+ stock:{label:'스톡',K:{key:'Kerbin',R:6e5,mu:3.5316e12,soi:84159286,rot:21549.425,atm:7e4,initRot:90},
+  moons:[{key:'Mun',a:12e6,e:0,i:0,O:0,w:0,M0:1.7,R:2e5,mu:6.5138398e10,soi:2429559.1},
+   {key:'Minmus',a:47e6,e:0,i:6,O:78,w:38,M0:0.9,R:6e4,mu:1.7658e9,soi:2247428.4}],
+  ksc:{lat:-0.0972,lon:-74.5575},kron:null}};
+let KER,MOONS,BODY,KSC;
+function usePreset(k){const p=PRESETS[k];KER=p.K;MOONS=p.moons;BODY={Kerbin:KER,Mun:MOONS[0],Minmus:MOONS[1]};KSC=p.ksc;
+ CAL.kron=p.kron?{day:p.kron.day,year:p.kron.year,off:p.kron.off}:CAL.kerbin}
+const COLORS=['#e0435c','#d99a00','#0a9e78','#3b6cf0','#e06a2b','#9b59d0'];
+const CAL={kerbin:{day:21600,year:426*21600,off:0},earth:{day:86400,year:365*86400,off:0},kron:null};
+
+const add=(a,b)=>[a[0]+b[0],a[1]+b[1],a[2]+b[2]], sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],
+ mul=(a,s)=>[a[0]*s,a[1]*s,a[2]*s], dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],
+ cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],
+ len=a=>Math.hypot(a[0],a[1],a[2]), norm=a=>mul(a,1/len(a)), lerp=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const mod=(a,n)=>((a%n)+n)%n;
+
+// ---- orbital mechanics ----
+function basis(el){
+ const i=el.i*D2R,O=el.O*D2R,w=el.w*D2R,ci=Math.cos(i),si=Math.sin(i),cO=Math.cos(O),sO=Math.sin(O),cw=Math.cos(w),sw=Math.sin(w);
+ return {P:[cO*cw-sO*sw*ci,sO*cw+cO*sw*ci,sw*si],Q:[-cO*sw-sO*cw*ci,-sO*sw+cO*cw*ci,cw*si],W:[sO*si,-cO*si,ci]};
+}
+function perif(el,nu,B){const r=el.a*(1-el.e*el.e)/(1+el.e*Math.cos(nu));return add(mul(B.P,r*Math.cos(nu)),mul(B.Q,r*Math.sin(nu)))}
+function m2nu(M,e){
+ if(e<1e-9)return M;
+ let E=e>0.8?Math.PI:M;for(let k=0;k<50;k++){const d=(E-e*Math.sin(E)-M)/(1-e*Math.cos(E));E-=d;if(Math.abs(d)<1e-12)break}
+ return 2*Math.atan2(Math.sqrt(1+e)*Math.sin(E/2),Math.sqrt(1-e)*Math.cos(E/2));
+}
+const moonN=m=>Math.sqrt(KER.mu/m.a**3);
+function moonState(m,t){const B=basis(m),M=m.M0+moonN(m)*t,nu=m2nu(M,m.e);return {M,nu,pos:perif(m,nu,B)}}
+function nu2M(nu,e){const E=2*Math.atan2(Math.sqrt(1-e)*Math.sin(nu/2),Math.sqrt(1+e)*Math.cos(nu/2));return E-e*Math.sin(E)}
+function bodyPos(k,t){return k==='Kerbin'||k==='sys'?[0,0,0]:moonState(BODY[k],t).pos}
+const rotDeg=t=>KER.initRot+360*t/KER.rot;
+// KSP's body frame puts longitude 0 at rotationAngle + 90° (PlanetaryFrame node); checked against JNSQ's 00:00 = KSC midnight
+function kscPos(t,R){const a=(rotDeg(t)+90+KSC.lon)*D2R,l=KSC.lat*D2R;return [R*Math.cos(l)*Math.cos(a),R*Math.cos(l)*Math.sin(a),R*Math.sin(l)]}
+function elOf(o){const B=BODY[o.body],rp=B.R+o.pe,ra=B.R+o.ap;return {a:(rp+ra)/2,e:(ra-rp)/(ra+rp),i:o.i,O:o.O,w:o.w,rp,ra}}
+
+function launchWins(o,t0,count){
+ const el=elOf(o),W=basis(el).W;
+ if(Math.abs(W[2])>0.99997)return null;
+ const f=t=>dot(kscPos(t,1),W),res=[],step=120,tEnd=t0+KER.rot*2.05;
+ let ta=t0,fa=f(ta);
+ while(ta<tEnd&&res.length<count){
+  const tb=ta+step,fb=f(tb);
+  if(fa*fb<0){
+   let lo=ta,hi=tb,flo=fa;
+   for(let k=0;k<40;k++){const mid=(lo+hi)/2,fm=f(mid);if(flo*fm<=0)hi=mid;else{lo=mid;flo=fm}}
+   const tr=(lo+hi)/2,r=norm(kscPos(tr,1)),v=norm(cross(W,r)),e=norm(cross([0,0,1],r)),n=cross(r,e);
+   res.push({t:tr,az:mod(Math.atan2(dot(v,e),dot(v,n))/D2R,360)});
+  }
+  ta=tb;fa=fb;
+ }
+ return res;
+}
+
+// ---- formatting ----
+const S={t:0,cal:'kron',sys:'jnsq1',orbits:[],warp:1000,play:false,focus:'sys',show:{grid:true,soi:true,lab:true,ksc:true},nid:1};
+const cal=()=>CAL[S.cal]||CAL.kerbin;
+const pad=n=>String(n).padStart(2,'0');
+const sfloor=x=>{const c=Math.ceil(x);return c-x<1e-4?c:Math.floor(x)};
+// Kronometer GetDate: year boundary may fall mid-day; time of day follows the day length
+function split(t){const c=cal(),T=Math.max(0,t)+c.off,Y=Math.floor(T/c.year),D=sfloor(T/c.day)-sfloor(Y*c.year/c.day);
+ let s=Math.floor(mod(T,c.day)+1e-6);const h=Math.floor(s/3600);s-=h*3600;const m=Math.floor(s/60);return {Y:Y+1,D:D+1,h,m,s:s-m*60}}
+function joinDate(Y,D,h,m,s){const c=cal();return (sfloor((Y-1)*c.year/c.day)+D-1)*c.day+h*3600+m*60+s-c.off}
+function fmtDate(t){const d=split(t);return `Y${d.Y} D${d.D} ${pad(d.h)}:${pad(d.m)}:${pad(d.s)}`}
+function fmtDur(dt){const c=cal();let s=Math.round(Math.max(0,dt));const d=Math.floor(s/c.day);s-=d*c.day;const h=Math.floor(s/3600);s-=h*3600;const m=Math.floor(s/60);
+ return (d?d+'일 ':'')+(d||h?h+'시간 ':'')+m+'분'+(d||h?'':' '+(s-m*60)+'초')}
+const km=m=>(m/1000).toLocaleString('ko-KR',{maximumFractionDigits:m<1e7?1:0})+' km';
+const deg=x=>x.toFixed(1)+'°';
+function compass(a){return ['북','북동','동','남동','남','남서','서','북서'][Math.round(a/45)%8]}
+
+// ---- storage ----
+const KEY='kspOrbitViewer.v1';
+try{const d=JSON.parse(localStorage.getItem(KEY)||'null');if(d){Object.assign(S,{t:+d.t||0,sys:PRESETS[d.sys]?d.sys:'jnsq1',cal:d.sys&&['kerbin','earth','kron'].includes(d.cal)?d.cal:'kron',orbits:Array.isArray(d.orbits)?d.orbits:[],warp:+d.warp||1000,nid:+d.nid||1});if(d.show)Object.assign(S.show,d.show)}}catch(e){}
+if(!S.orbits.length&&!localStorage_has()){S.orbits.push({id:S.nid++,name:'예시 궤도 (삭제 가능)',body:'Kerbin',ap:1200000,pe:400000,i:35,O:120,w:60,color:COLORS[0],on:true})}
+usePreset(S.sys);
+function localStorage_has(){try{return localStorage.getItem(KEY)!==null}catch(e){return false}}
+let saveT=0;
+function save(){clearTimeout(saveT);saveT=setTimeout(()=>{try{localStorage.setItem(KEY,JSON.stringify({t:S.t,sys:S.sys,cal:S.cal,orbits:S.orbits,warp:S.warp,show:S.show,nid:S.nid}))}catch(e){}},300)}
+
+// ---- DOM ----
+const $=id=>document.getElementById(id);
+const cv=$('cv'),ctx=cv.getContext('2d');
+let dirty=true;
+const tin={Y:$('tY'),D:$('tD'),h:$('th'),m:$('tm'),s:$('ts')};
+
+function syncInputs(keepDate){
+ const d=split(S.t);
+ if(!keepDate)for(const k in tin)if(document.activeElement!==tin[k])tin[k].value=d[k];
+ if(document.activeElement!==$('tUT'))$('tUT').value=Math.floor(S.t);
+}
+function setT(t,keepDate){S.t=Math.max(0,t);syncInputs(keepDate);updateDyn(true);dirty=true;save()}
+function readInputs(){const v=k=>parseFloat(tin[k].value)||0;
+ setT(joinDate(Math.max(1,v('Y')),Math.max(1,v('D')),v('h'),v('m'),v('s')),true)}
+$('dateRow').addEventListener('focusout',e=>{if(!$('dateRow').contains(e.relatedTarget))setTimeout(()=>syncInputs(),0)});
+for(const k in tin)tin[k].addEventListener('change',readInputs);
+$('tUT').addEventListener('change',()=>{const v=parseFloat($('tUT').value.replace(/[,\s_]/g,''));if(isFinite(v))setT(v);else syncInputs()});
+$('cal').value=S.cal;$('sys').value=S.sys;
+function sysNote(){const p=PRESETS[S.sys],c=p.kron;
+ $('kscNote').textContent=`${p.label}: Kerbin 반지름 ${km(KER.R)}, 자전 ${KER.rot.toLocaleString('ko-KR')}초, KSC 경도 ${KSC.lon}°.`+(c?` Kronometer 하루 ${c.day.toFixed(1)}초, 1년 ${(c.year/c.day).toFixed(2)}일, 시계 오프셋 ${c.off}초.`:'')+' KSC 위치와 발사 창은 참고용입니다.';
+ $('cal').querySelector('[value=kron]').disabled=!c}
+$('sys').addEventListener('change',()=>{S.sys=$('sys').value;usePreset(S.sys);if(!PRESETS[S.sys].kron&&S.cal==='kron')S.cal='kerbin';else if(PRESETS[S.sys].kron)S.cal='kron';$('cal').value=S.cal;sysNote();setFocus('sys');syncInputs();renderList();updateDyn(true);save()});
+$('cal').addEventListener('change',()=>{S.cal=$('cal').value;syncInputs();renderList();updateDyn(true);save()});
+document.querySelectorAll('[data-step]').forEach(b=>b.addEventListener('click',()=>{
+ const s=b.dataset.step,n=parseFloat(s),u=s.slice(-1);setT(S.t+n*(u==='d'?cal().day:3600))}));
+$('warp').value=String(S.warp);
+$('warp').addEventListener('change',()=>{S.warp=+$('warp').value;save()});
+$('play').addEventListener('click',()=>{S.play=!S.play;$('play').textContent=S.play?'⏸ 정지':'▶ 재생';if(!S.play){syncInputs();updateDyn(true);save()}});
+
+for(const [id,k] of [['sGrid','grid'],['sSoi','soi'],['sLab','lab'],['sKsc','ksc']]){$(id).checked=S.show[k];$(id).addEventListener('change',()=>{S.show[k]=$(id).checked;dirty=true;save()})}
+
+// focus
+const cam={yaw:-1.1,pitch:0.55,dist:1.3e8};
+const fdist=f=>f==='sys'?MOONS[1].a*2.8:f==='Kerbin'?KER.R*8:BODY[f].soi*2.6;
+function setFocus(f,dist){S.focus=f;cam.dist=dist||fdist(f);document.querySelectorAll('#fbar button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.f===f)));dirty=true}
+$('fbar').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setFocus(b.dataset.f)});
+
+// orbit form
+const fm={name:$('oName'),body:$('oBody'),mode:$('oMode'),unit:$('oUnit'),A:$('oA'),B:$('oB'),I:$('oI'),O:$('oO'),W:$('oW')};
+let editId=null,undo=null;
+const num=s=>{const v=parseFloat(String(s).replace(/[,\s_]/g,''));return isFinite(v)?v:NaN};
+function modeLabels(){const sma=fm.mode.value==='sma';$('lA').textContent=sma?'장반경 SMA (중심 기준)':'원점(Ap) 고도';$('lB').textContent=sma?'이심률 e':'근점(Pe) 고도'}
+fm.mode.addEventListener('change',modeLabels);modeLabels();
+function status(html){$('status').innerHTML=html}
+$('oform').addEventListener('submit',e=>{
+ e.preventDefault();
+ const u=fm.unit.value==='km'?1000:1,B=BODY[fm.body.value];
+ let a=num(fm.A.value),b=num(fm.B.value),ap,pe;
+ if(fm.mode.value==='sma'){
+  if(!(a>0)||!(b>=0&&b<1)){status('장반경은 양수, 이심률은 0 이상 1 미만이어야 합니다.');return}
+  a*=u;ap=a*(1+b)-B.R;pe=a*(1-b)-B.R;
+ }else{
+  if(isNaN(a)||isNaN(b)){status('원점과 근점 고도를 숫자로 넣어 주세요.');return}
+  ap=Math.max(a,b)*u;pe=Math.min(a,b)*u;
+ }
+ if(pe+B.R<=0){status('근점이 천체 중심보다 안쪽입니다.');return}
+ const i=num(fm.I.value||0),O=num(fm.O.value||0),w=num(fm.W.value||0);
+ if([i,O,w].some(isNaN)){status('각도는 숫자로 넣어 주세요.');return}
+ const o={name:fm.name.value.trim()||`${fm.body.value} 궤도 ${S.nid}`,body:fm.body.value,ap,pe,i:Math.min(180,Math.max(0,i)),O:mod(O,360),w:mod(w,360),on:true};
+ if(editId!==null){const x=S.orbits.find(q=>q.id===editId);if(x)Object.assign(x,o);status('궤도를 수정했습니다.');endEdit()}
+ else{o.id=S.nid++;o.color=COLORS[S.orbits.length%COLORS.length];S.orbits.push(o);status('궤도를 추가했습니다.');fm.name.value='';fm.A.value='';fm.B.value=''}
+ renderList();dirty=true;save();
+});
+function endEdit(){editId=null;$('oAdd').textContent='궤도 추가';$('oCancel').hidden=true;fm.name.value='';fm.A.value='';fm.B.value='';fm.I.value='';fm.O.value='';fm.W.value=''}
+$('oCancel').addEventListener('click',()=>{endEdit();status('')});
+
+function renderList(){
+ $('orbList').innerHTML=S.orbits.map(o=>{
+  const el=elOf(o),B=BODY[o.body],T=TAU*Math.sqrt(el.a**3/B.mu),w=[];
+  if(o.body==='Kerbin'&&o.pe<KER.atm)w.push('Pe가 대기권(70 km) 안쪽입니다');
+  if(el.ra>B.soi)w.push('Ap가 '+o.body+' SOI 밖입니다');
+  if(o.body==='Kerbin'&&el.ra>MOONS[0].a-MOONS[0].soi&&el.rp<MOONS[0].a+MOONS[0].soi)w.push('Mun SOI와 겹칠 수 있습니다');
+  return `<div class="orb" style="--c:${o.color}" data-id="${o.id}">
+<div class="oh"><label><input type="checkbox" data-act="vis" ${o.on?'checked':''}>${esc(o.name)}</label><span class="tag">${o.body}</span></div>
+<div class="os">Ap ${km(o.ap)} · Pe ${km(o.pe)}</div>
+<div class="os">i ${o.i}° · LAN ${o.O}° · AoP ${o.w}°</div>
+<div class="os">장반경 ${km(el.a)} · e ${el.e.toFixed(4)} · 주기 ${fmtDur(T)}</div>
+${w.map(x=>`<div class="wr">${x}</div>`).join('')}
+<div class="lw" id="lw${o.id}"></div>
+<div class="oa"><button data-act="focus">보기</button><button data-act="edit">편집</button><button data-act="del">삭제</button></div></div>`}).join('');
+ updateWins();
+}
+function updateWins(){
+ for(const o of S.orbits){
+  const box=$('lw'+o.id);if(!box)continue;
+  if(o.body!=='Kerbin'){box.innerHTML=`<span class="os">${o.body} 주위 궤도 — 위치는 ${o.body}를 따라 움직입니다</span>`;continue}
+  const ws=launchWins(o,S.t,2);
+  if(ws===null){box.innerHTML=`<span class="os">적도 궤도: 언제든 방위각 ${o.i>90?270:90}°로 발사</span>`;continue}
+  box.innerHTML='<b>다음 발사 창</b> <span class="os">(KSC가 궤도면 통과, 실제로는 몇 분 일찍)</span>'+ws.map(x=>`<div><span>${fmtDate(x.t)} · ${fmtDur(x.t-S.t)} 후<br>방위각 ${deg(x.az)} (${compass(x.az)})</span><button data-act="go" data-t="${x.t}">이 시각으로</button></div>`).join('');
+ }
+}
+$('orbList').addEventListener('click',e=>{
+ const b=e.target.closest('button');if(!b)return;
+ const card=b.closest('.orb'),id=+card.dataset.id,o=S.orbits.find(q=>q.id===id);if(!o)return;
+ const act=b.dataset.act;
+ if(act==='go'){if(S.play)$('play').click();setT(+b.dataset.t);return}
+ if(act==='focus'){const el=elOf(o);setFocus(o.body==='Kerbin'?'Kerbin':o.body,Math.max(el.ra*3.2,BODY[o.body].R*4))}
+ if(act==='del'){const idx=S.orbits.indexOf(o);S.orbits.splice(idx,1);undo={o,idx};status(`'${esc(o.name)}' 삭제됨 · <button type="button" id="undo">되돌리기</button>`);renderList();dirty=true;save()}
+ if(act==='edit'){editId=id;fm.name.value=o.name;fm.body.value=o.body;fm.mode.value='apsis';modeLabels();const u=fm.unit.value==='km'?1000:1;fm.A.value=+(o.ap/u).toFixed(3);fm.B.value=+(o.pe/u).toFixed(3);fm.I.value=o.i;fm.O.value=o.O;fm.W.value=o.w;$('oAdd').textContent='수정 저장';$('oCancel').hidden=false;fm.A.focus()}
+});
+$('orbList').addEventListener('change',e=>{if(e.target.dataset.act!=='vis')return;const o=S.orbits.find(q=>q.id===+e.target.closest('.orb').dataset.id);if(o){o.on=e.target.checked;dirty=true;save()}});
+$('status').addEventListener('click',e=>{if(e.target.id==='undo'&&undo){S.orbits.splice(undo.idx,0,undo.o);undo=null;status('되돌렸습니다.');renderList();dirty=true;save()}});
+
+// readouts
+let lastWin=0;
+function updateDyn(force){
+ const t=S.t;
+ $('hud').innerHTML=`${fmtDate(t)}<small>UT ${Math.floor(t).toLocaleString('ko-KR')} 초${S.play?' · ×'+S.warp.toLocaleString('ko-KR'):''}</small>`;
+ const ks=kscPos(t,1),kl=mod(Math.atan2(ks[1],ks[0])/D2R,360);
+ $('moonOut').innerHTML=MOONS.map(m=>{
+  const st=moonState(m,t),p=st.pos,r=len(p),lon=mod(Math.atan2(p[1],p[0])/D2R,360),lat=Math.asin(p[2]/r)/D2R,T=TAU/moonN(m);
+  let extra='';
+  if(m.i>0){const n=moonN(m),tt=nu=>mod(nu2M(nu,m.e)-st.M,TAU)/n;extra=`<dt>다음 AN</dt><dd>${fmtDur(tt(-m.w*D2R))} 후</dd><dt>다음 DN</dt><dd>${fmtDur(tt(Math.PI-m.w*D2R))} 후</dd>`}
+  return `<div class="moon" style="--c:${pal()[m.key]}"><h3><span class="sw"></span>${m.key}</h3><dl class="kv">
+<dt>경도</dt><dd>${deg(lon)} <span class="os">(KSC 대비 ${deg(mod(lon-kl,360))})</span></dd>
+<dt>위도</dt><dd>${lat>=0?'+':''}${lat.toFixed(2)}°</dd>
+<dt>거리</dt><dd>${km(r)} (고도 ${km(r-KER.R)})</dd>
+<dt>공전 주기</dt><dd>${fmtDur(T)}</dd>${extra}</dl></div>`}).join('')+`<dl class="kv"><dt>KSC 경도</dt><dd>${deg(kl)}</dd></dl>`;
+ const now=performance.now();
+ if(force||now-lastWin>500){updateWins();lastWin=now}
+}
+
+// ---- theme ----
+function isDark(){const a=document.documentElement.dataset.theme;if(a==='dark')return true;if(a==='light')return false;return matchMedia('(prefers-color-scheme: dark)').matches}
+const PAL={
+ dark:{bg:'#0a0d18',ink:'#e8ecff',grid:'rgba(130,160,255,.14)',gridT:'rgba(170,188,255,.6)',ref:'#8aa4ff',Kerbin:'#5fd3ff',Mun:'#c9ced9',Minmus:'#7ff0c4',ksc:'#ffcc33',atm:'rgba(95,211,255,.45)'},
+ light:{bg:'#ffffff',ink:'#0b1020',grid:'rgba(18,64,224,.13)',gridT:'rgba(18,64,224,.65)',ref:'#1240e0',Kerbin:'#0a7fb0',Mun:'#5a6170',Minmus:'#0f9a6a',ksc:'#b36b00',atm:'rgba(10,127,176,.45)'}};
+const pal=()=>PAL[isDark()?'dark':'light'];
+new MutationObserver(()=>{dirty=true;updateDyn()}).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{dirty=true;updateDyn()});
+
+// ---- 3D projection ----
+const C={};
+function setCam(tg,w,h){
+ const cp=Math.cos(cam.pitch),off=[cp*Math.cos(cam.yaw),cp*Math.sin(cam.yaw),Math.sin(cam.pitch)];
+ C.pos=add(tg,mul(off,cam.dist));C.f=mul(off,-1);C.r=norm(cross(C.f,[0,0,1]));C.u=cross(C.r,C.f);
+ C.F=(h/2)/Math.tan(25*D2R);C.near=cam.dist*1e-3;C.w=w;C.h=h;
+}
+const toCam=p=>{const d=sub(p,C.pos);return [dot(d,C.r),dot(d,C.u),dot(d,C.f)]};
+const scr=c=>[C.w/2+c[0]/c[2]*C.F,C.h/2-c[1]/c[2]*C.F];
+const proj=p=>{const c=toCam(p);return c[2]>C.near?scr(c):null};
+function pline(pts,closed){
+ const p=new Path2D(),cs=pts.map(toCam),n=cs.length,lim=closed?n:n-1;let down=false;
+ for(let k=0;k<lim;k++){
+  let a=cs[k],b=cs[(k+1)%n];const ai=a[2]>=C.near,bi=b[2]>=C.near;
+  if(!ai&&!bi){down=false;continue}
+  if(!ai){a=lerp(a,b,(C.near-a[2])/(b[2]-a[2]));down=false}
+  const bb=bi?b:lerp(a,b,(C.near-a[2])/(b[2]-a[2]));
+  const A=scr(a),B=scr(bb);if(!down)p.moveTo(A[0],A[1]);p.lineTo(B[0],B[1]);down=bi;
+ }
+ return p;
+}
+function seg(path,a3,b3){let a=toCam(a3),b=toCam(b3);if(a[2]<C.near&&b[2]<C.near)return;
+ if(a[2]<C.near)a=lerp(a,b,(C.near-a[2])/(b[2]-a[2]));else if(b[2]<C.near)b=lerp(a,b,(C.near-a[2])/(b[2]-a[2]));
+ const A=scr(a),B=scr(b);path.moveTo(A[0],A[1]);path.lineTo(B[0],B[1])}
+function stroke(p,col,w,alpha,dash){ctx.save();ctx.strokeStyle=col;ctx.lineWidth=w;ctx.globalAlpha=alpha;if(dash)ctx.setLineDash(dash);ctx.stroke(p);ctx.restore()}
+function label(p3,txt,col,dx=8,dy=-6){if(!S.show.lab)return;const s=proj(p3);if(!s)return;ctx.fillStyle=col;ctx.fillText(txt,s[0]+dx,s[1]+dy)}
+function marker(p3,col,r=3.5){const s=proj(p3);if(!s)return;ctx.beginPath();ctx.arc(s[0],s[1],r,0,TAU);ctx.fillStyle=col;ctx.fill()}
+function ring(c,R,col,alpha,dash){const z=toCam(c)[2];if(z<=C.near)return;const s=scr(toCam(c)),r=C.F*R/z;if(r<2||r>6*Math.max(C.w,C.h))return;
+ ctx.save();ctx.beginPath();ctx.arc(s[0],s[1],r,0,TAU);ctx.strokeStyle=col;ctx.globalAlpha=alpha;ctx.lineWidth=1;if(dash)ctx.setLineDash(dash);ctx.stroke();ctx.restore()}
+
+function sphere(c,R,rot,col,P){
+ const cc=sub(C.pos,c),D=len(cc);if(D<=R)return 0;
+ const z=toCam(c)[2];if(z<=C.near)return 0;
+ const rs=C.F*Math.tan(Math.asin(R/D));
+ if(rs<3.5){marker(c,col,3.5);return 3.5}
+ const front=new Path2D(),back=new Path2D(),lim=R*R*0.99;
+ const circ=fn=>{let prev=fn(0);for(let k=1;k<=72;k++){const cur=fn(k/72*TAU);seg(dot(sub(mul(add(prev,cur),.5),c),cc)>lim?front:back,prev,cur);prev=cur}};
+ for(const la of [-60,-30,0,30,60]){const cl=Math.cos(la*D2R)*R,sl=Math.sin(la*D2R)*R;circ(a=>add(c,[cl*Math.cos(a),cl*Math.sin(a),sl]))}
+ for(let L=0;L<180;L+=30){const g=(rot+L)*D2R,cg=Math.cos(g),sg=Math.sin(g);circ(a=>add(c,[R*Math.cos(a)*cg,R*Math.cos(a)*sg,R*Math.sin(a)]))}
+ stroke(back,col,1,.16);stroke(front,col,1,.7);
+ const s=scr(toCam(c));ctx.save();ctx.beginPath();ctx.arc(s[0],s[1],rs,0,TAU);ctx.strokeStyle=col;ctx.lineWidth=1.4;ctx.globalAlpha=.9;ctx.stroke();ctx.restore();
+ // poles
+ const np=add(c,[0,0,R*1.25]),sp=add(c,[0,0,-R*1.25]),pp=new Path2D();seg(pp,add(c,[0,0,R]),np);seg(pp,add(c,[0,0,-R]),sp);stroke(pp,col,1,.6);
+ return rs;
+}
+function niceStep(raw){const p=10**Math.floor(Math.log10(raw)),m=raw/p;return (m<2?1:m<5?2:5)*p}
+
+function draw(){
+ dirty=false;
+ const w=cv.clientWidth,h=cv.clientHeight;if(!w||!h)return;
+ const dpr=window.devicePixelRatio||1;if(cv.width!==Math.round(w*dpr)||cv.height!==Math.round(h*dpr)){cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr)}
+ ctx.setTransform(dpr,0,0,dpr,0,0);
+ const P=pal(),t=S.t,tg=bodyPos(S.focus,t);
+ ctx.fillStyle=P.bg;ctx.fillRect(0,0,w,h);
+ setCam(tg,w,h);ctx.font='12px Inter,system-ui,sans-serif';ctx.lineJoin='round';
+ const s=niceStep(cam.dist/3.2);
+ if(S.show.grid){
+  const g=new Path2D(),pts=[];
+  for(let k=1;k<=8;k++){const r=k*s,ring3=[];for(let a=0;a<=120;a++){const ang=a/120*TAU;ring3.push(add(tg,[r*Math.cos(ang),r*Math.sin(ang),0]))}g.addPath(pline(ring3,false))}
+  for(let a=0;a<360;a+=30){if(a===0)continue;const ang=a*D2R;seg(g,add(tg,[s*.25*Math.cos(ang),s*.25*Math.sin(ang),0]),add(tg,[8*s*Math.cos(ang),8*s*Math.sin(ang),0]))}
+  stroke(g,P.ref,1,isDark()?.2:.16);
+  if(S.show.lab)for(let k=2;k<=8;k+=2){const ang=-135*D2R;label(add(tg,[k*s*Math.cos(ang),k*s*Math.sin(ang),0]),km(k*s),P.gridT,4,-4)}
+  for(let a=30;a<360;a+=30){if(a%90)continue;const ang=a*D2R;label(add(tg,[8.3*s*Math.cos(ang),8.3*s*Math.sin(ang),0]),a+'°',P.gridT,-8,4)}
+  const ref=new Path2D();seg(ref,tg,add(tg,[8.6*s,0,0]));stroke(ref,P.ref,1.6,.85);
+  label(add(tg,[8.6*s,0,0]),'0° 기준 방향',P.ref,6,4);
+ }
+ // moon orbits
+ for(const m of MOONS){const B=basis(m),pts=[];for(let k=0;k<360;k++)pts.push(perif(m,k*D2R,B));stroke(pline(pts,true),P[m.key],1.2,.75)}
+ {const m=MOONS[1],B=basis(m),an=perif(m,-m.w*D2R,B),dn=perif(m,Math.PI-m.w*D2R,B);
+  const ln=new Path2D();seg(ln,an,dn);stroke(ln,P.Minmus,1,.35,[4,6]);marker(an,P.Minmus,3);marker(dn,P.Minmus,3);label(an,'Minmus AN',P.Minmus);label(dn,'Minmus DN',P.Minmus)}
+ // Kerbin
+ const rot=rotDeg(t);
+ ring([0,0,0],KER.R+KER.atm,P.atm,.8,[3,4]);
+ const kr=sphere([0,0,0],KER.R,rot,P.Kerbin,P);
+ if(kr>8){const pm=[];for(let a=-90;a<=90;a+=5){const la=a*D2R,g=rot*D2R;pm.push([KER.R*Math.cos(la)*Math.cos(g),KER.R*Math.cos(la)*Math.sin(g),KER.R*Math.sin(la)])}
+  const vis=dot(norm(pm[18]),sub(C.pos,[0,0,0]))>KER.R;stroke(pline(pm,false),P.Kerbin,2.2,vis?.95:.3)}
+ if(S.show.soi)ring([0,0,0],KER.soi,P.Kerbin,.4,[2,6]);
+ label([0,0,0],'Kerbin',P.Kerbin,Math.max(kr,4)*.72+4,-Math.max(kr,4)*.72-4);
+ if(S.show.ksc){const kp=kscPos(t,KER.R),vis=dot(kp,sub(C.pos,kp))>0,ks=proj(kp);
+  if(ks&&(kr>6||S.focus!=='sys')){ctx.save();ctx.globalAlpha=vis?1:.35;ctx.fillStyle=P.ksc;ctx.fillRect(ks[0]-3.5,ks[1]-3.5,7,7);if(S.show.lab)ctx.fillText('KSC',ks[0]+7,ks[1]+12);ctx.restore()}}
+ // moons
+ for(const m of MOONS){const p=moonState(m,t).pos,rs=sphere(p,m.R,0,P[m.key],P);
+  if(S.show.soi)ring(p,m.soi,P[m.key],.5,[2,5]);
+  label(p,m.key,P[m.key],Math.max(rs,4)*.72+5,-Math.max(rs,4)*.72-5)}
+ // mission orbits
+ for(const o of S.orbits){if(!o.on)continue;
+  const el=elOf(o),B=basis(el),c=bodyPos(o.body,t),pts=[];
+  for(let k=0;k<360;k++)pts.push(add(c,perif(el,k*D2R,B)));
+  stroke(pline(pts,true),o.color,2,.95);
+  const pe=add(c,perif(el,0,B));marker(pe,o.color);label(pe,'Pe '+km(o.pe),o.color);
+  if(el.e>1e-4){const ap=add(c,perif(el,Math.PI,B));marker(ap,o.color);label(ap,'Ap '+km(o.ap),o.color)}
+  if(o.i>0.01&&o.i<179.99){const an=add(c,perif(el,-o.w*D2R,B)),dn=add(c,perif(el,Math.PI-o.w*D2R,B));
+   const nl=new Path2D();seg(nl,an,dn);stroke(nl,o.color,1,.45,[3,5]);
+   const s1=proj(an);if(s1){ctx.save();ctx.strokeStyle=o.color;ctx.lineWidth=1.5;ctx.strokeRect(s1[0]-3.5,s1[1]-3.5,7,7);ctx.restore()}label(an,'AN',o.color,8,12)}
+  label(pts[90],o.name,o.color,8,-8)}
+}
+
+// ---- interaction ----
+const ptrs=new Map();let pinch=null;
+const pd=()=>{const v=[...ptrs.values()];return Math.hypot(v[0][0]-v[1][0],v[0][1]-v[1][1])};
+function minDist(){return S.focus==='sys'?KER.R*1.2:BODY[S.focus].R*1.15}
+const clampD=d=>Math.min(6e8,Math.max(minDist(),d));
+cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);ptrs.set(e.pointerId,[e.clientX,e.clientY]);if(ptrs.size===2)pinch={d:pd(),dist:cam.dist}});
+cv.addEventListener('pointermove',e=>{if(!ptrs.has(e.pointerId))return;const o=ptrs.get(e.pointerId),n=[e.clientX,e.clientY];ptrs.set(e.pointerId,n);
+ if(ptrs.size===1){cam.yaw-=(n[0]-o[0])*.006;cam.pitch=Math.max(-1.55,Math.min(1.55,cam.pitch+(n[1]-o[1])*.006))}
+ else if(ptrs.size===2&&pinch){cam.dist=clampD(pinch.dist*pinch.d/Math.max(pd(),1))}
+ dirty=true});
+const up=e=>{ptrs.delete(e.pointerId);if(ptrs.size<2)pinch=null};
+cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+cv.addEventListener('wheel',e=>{e.preventDefault();cam.dist=clampD(cam.dist*Math.exp(e.deltaY*.0012));dirty=true},{passive:false});
+const ro=new ResizeObserver(()=>{dirty=true});ro.observe($('view'));
+
+// ---- loop ----
+let last=performance.now(),lastDyn=0;
+function frame(now){
+ const dt=Math.min((now-last)/1000,.25);last=now;
+ if(S.play){S.t+=dt*S.warp;dirty=true;if(now-lastDyn>150){updateDyn(false);syncInputs();lastDyn=now}}
+ if(dirty)draw();
+ requestAnimationFrame(frame);
+}
+sysNote();syncInputs();renderList();updateDyn(true);setFocus('sys');
+requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>
